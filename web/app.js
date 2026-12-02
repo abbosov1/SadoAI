@@ -1182,6 +1182,7 @@ async function runSynthesis() {
         speed: parseFloat(el("studioSpeed").value),
         nfe_step: parseInt(el("studioNfe").value, 10),
         seed: parseInt(el("studioSeed").value || "42", 10),
+        engine: el("studioEngineSelect")?.value || "omnivoice",
       }),
     });
     const data = await res.json();
@@ -1460,6 +1461,7 @@ async function runClone() {
     fd.append("lang", "auto");
     fd.append("speed", el("cloneSpeed").value);
     fd.append("nfe_step", el("cloneNfe").value);
+    fd.append("engine", el("cloneEngineSelect")?.value || "omnivoice");
     const save = el("cloneSaveToBank").checked;
     fd.append("save_to_bank", String(save));
     if (save) {
@@ -1473,9 +1475,8 @@ async function runClone() {
     if (!res.ok) throw new Error(data.detail || "Klonlash xatosi");
 
     const result = await pollJob(data.job_id, (job) => {
-      if (job.status === "running") {
-        el("cloneProgressText").textContent = `Ovoz tembri ko'chirilmoqda (${job.elapsed_sec || 0}s)...`;
-      }
+      const stage = job.stage || (job.status === "queued" ? "Navbatda kutilmoqda..." : "Ovoz tembri ko'chirilmoqda...");
+      el("cloneProgressText").textContent = `${stage} (${job.elapsed_sec || 0}s)`;
     });
 
     const dur = result.duration_sec ?? 0;

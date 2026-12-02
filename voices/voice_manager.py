@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from dataclasses import dataclass, asdict
 
-from config import VOICES_DIR
+from config import BASE_DIR, VOICES_DIR
 
 
 @dataclass
@@ -43,7 +43,14 @@ class VoiceManager:
             try:
                 with open(self.registry_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                    self.voices = {k: VoiceProfile.from_dict(v) for k, v in data.items()}
+                    voices = {}
+                    for k, v in data.items():
+                        prof = VoiceProfile.from_dict(v)
+                        p = Path(prof.audio_path)
+                        if not p.is_absolute():
+                            prof.audio_path = str((BASE_DIR / p).resolve())
+                        voices[k] = prof
+                    self.voices = voices
                 return
             except Exception as e:
                 print(f"[VoiceManager] Warning reading registry: {e}. Reinitializing defaults.")
@@ -52,131 +59,68 @@ class VoiceManager:
         self.save_registry()
 
     def _init_default_voices(self):
-        """Initializes default pre-configured voices (6 female, 6 male)."""
+        """Initializes curated default voices (1 female + 1 male per language: UZ, RU, EN)."""
         defaults = [
-            # FEMALE VOICES (Uzbek, Russian, English)
             VoiceProfile(
                 id="nilufar_uz",
-                name="Nilufar (O'zbek ayol - Mayin va ravon)",
+                name="Nilufar (O'zbek ayol - Adabiy audiokitob)",
                 gender="female",
                 native_lang="uz",
-                description="Muloyim, samimiy va juda ravon talaffuz qiluvchi ayol ovozi. Ertaklar va audiokitoblar uchun ideal.",
+                description="Yumshoq, sokin va adabiy audiokitob diktori ovozi.",
                 audio_path=str(VOICES_DIR / "female" / "nilufar.wav"),
-                ref_text="Har bir inson o'z hayotida yaxshilik va go'zallik sari intilishi kerak.",
-                tags=["uzbek", "female", "soft", "narration", "audiobook"]
+                ref_text="Assalomu alaykum, aziz kitobxonlar. Bugun biz siz bilan inson qalbi va tafakkuri haqida suhbatlashamiz.",
+                tags=["uzbek", "female", "soft", "audiobook", "literary"]
             ),
             VoiceProfile(
-                id="sevara_uz",
-                name="Sevara (O'zbek ayol - Yorqin va professional)",
-                gender="female",
+                id="jasur_uz",
+                name="Jasur (O'zbek erkak - Adabiy diktor)",
+                gender="male",
                 native_lang="uz",
-                description="Aniq intonatsiyali, jozibali va professional yangiliklar hamda biznes uslubidagi ovoz.",
-                audio_path=str(VOICES_DIR / "female" / "sevara.wav"),
-                ref_text="Bugungi kunda sun'iy intellekt va axborot texnologiyalari jadal sur'atlar bilan rivojlanmoqda.",
-                tags=["uzbek", "female", "professional", "clear", "business"]
-            ),
-            VoiceProfile(
-                id="madina_uz",
-                name="Madina (O'zbek ayol - Do'stona va dinamik)",
-                gender="female",
-                native_lang="uz",
-                description="Ijobiy, quvnoq va zamonaviy podkast hamda suhbat uslubidagi ayol ovozi.",
-                audio_path=str(VOICES_DIR / "female" / "madina.wav"),
-                ref_text="Assalomu alaykum, aziz do'stlar, barchangizga xayrli va barakali kun tilayman.",
-                tags=["uzbek", "female", "friendly", "podcast", "conversational"]
+                description="Vazmin, yumshoq va ma'rifiy suhbat/diktor erkak ovozi.",
+                audio_path=str(VOICES_DIR / "male" / "jasur.wav"),
+                ref_text="yevrokomissiya vakillari ixtiyoriy yondashuv ish bermayotganini ta'kidlamoqda",
+                tags=["uzbek", "male", "soft", "dictor", "literary"]
             ),
             VoiceProfile(
                 id="tatiana_ru",
-                name="Tatiana (Rus ayol - Adabiy va chuqur)",
+                name="Tatiana (Rus ayol - Adabiy diktor)",
                 gender="female",
                 native_lang="ru",
-                description="Классический профессиональный дикторский женский голос для озвучивания литературы и статей.",
+                description="Чистый, выразительный студийный женский голос для литературы и новостей.",
                 audio_path=str(VOICES_DIR / "female" / "tatiana.wav"),
-                ref_text="Искусство и технологии объединяются для создания новых возможностей.",
-                tags=["russian", "female", "narrative", "expressive"]
-            ),
-            VoiceProfile(
-                id="elena_ru",
-                name="Elena (Rus ayol - Mayin va samimiy)",
-                gender="female",
-                native_lang="ru",
-                description="Теплый, спокойный и доверительный женский тембр.",
-                audio_path=str(VOICES_DIR / "female" / "elena.wav"),
-                ref_text="Каждый новый день приносит нам интересные открытия и вдохновение.",
-                tags=["russian", "female", "warm", "assistant"]
-            ),
-            VoiceProfile(
-                id="emma_en",
-                name="Emma (Ingliz ayol - Xalqaro va toza)",
-                gender="female",
-                native_lang="en",
-                description="Clear, articulate, native modern English female voice for global presentations.",
-                audio_path=str(VOICES_DIR / "female" / "emma.wav"),
-                ref_text="Artificial intelligence is transforming how we communicate and understand each other across languages.",
-                tags=["english", "female", "clear", "global", "modern"]
-            ),
-
-            # MALE VOICES (Uzbek, Russian, English)
-            VoiceProfile(
-                id="jasur_uz",
-                name="Jasur (O'zbek erkak - Chuqur bas va ishonchli)",
-                gender="male",
-                native_lang="uz",
-                description="Vazmin, nufuzli, radio va rasmiy diktorlar uslubidagi bariton/bas ovoz.",
-                audio_path=str(VOICES_DIR / "male" / "jasur.wav"),
-                ref_text="Vatanimiz kelajagi yoshlarning bilim va intilishiga bog'liqdir.",
-                tags=["uzbek", "male", "deep", "baritone", "formal", "news"]
-            ),
-            VoiceProfile(
-                id="anvar_uz",
-                name="Anvar (O'zbek erkak - Do'stona va iliq)",
-                gender="male",
-                native_lang="uz",
-                description="Suhbatdosh, samimiy va erkin podkast uslubidagi o'g'il bola ovozi.",
-                audio_path=str(VOICES_DIR / "male" / "anvar.wav"),
-                ref_text="Keling, bugungi mavzumizni diqqat bilan tahlil qilib chiqamiz.",
-                tags=["uzbek", "male", "warm", "conversational", "friendly"]
-            ),
-            VoiceProfile(
-                id="temur_uz",
-                name="Temur (O'zbek erkak - G'ayratli va yosh)",
-                gender="male",
-                native_lang="uz",
-                description="Energiyaga to'la, tez va zamonaviy video-roliklar hamda ijtimoiy tarmoqlar uchun ovoz.",
-                audio_path=str(VOICES_DIR / "male" / "temur.wav"),
-                ref_text="Eng so'nggi yangiliklar va foydali ma'lumotlar bilan sizni tanishtirib boramiz.",
-                tags=["uzbek", "male", "energetic", "young", "youtube"]
+                ref_text="Некоторые пациенты могли заразиться в больнице, думает доктор Молл, и по крайней мере двое были работниками здравоохранения в больнице.",
+                tags=["russian", "female", "studio", "narrative"]
             ),
             VoiceProfile(
                 id="dmitry_ru",
-                name="Dmitry (Rus erkak - Chuqur va ta'sirchan)",
+                name="Dmitry (Rus erkak - Studiya baritoni)",
                 gender="male",
                 native_lang="ru",
-                description="Глубокий, авторитетный мужской баритон для новостей, документальных фильмов и презентаций.",
+                description="Четкий, выразительный студийный мужской баритон с ровной дикцией.",
                 audio_path=str(VOICES_DIR / "male" / "dmitry.wav"),
-                ref_text="Современные технологии искусственного интеллекта открывают грандиозные перспективы.",
-                tags=["russian", "male", "deep", "authoritative", "documentary"]
+                ref_text="Если вы посетите Арктику или Антарктику зимой, вы узнаете, что такое полярная ночь, когда солнце не поднимается над горизонтом.",
+                tags=["russian", "male", "studio", "baritone"]
             ),
             VoiceProfile(
-                id="alexei_ru",
-                name="Alexei (Rus erkak - Jonli va zamonaviy)",
-                gender="male",
-                native_lang="ru",
-                description="Естественный, непринужденный разговорный голос для подкастов и диалогов.",
-                audio_path=str(VOICES_DIR / "male" / "alexei.wav"),
-                ref_text="Все детали проекта были успешно согласованы на сегодняшней встрече.",
-                tags=["russian", "male", "conversational", "podcast"]
+                id="emma_en",
+                name="Emma (Ingliz ayol - Audiokitob diktori)",
+                gender="female",
+                native_lang="en",
+                description="Warm, articulate LibriTTS-R studio audiobook female narrator.",
+                audio_path=str(VOICES_DIR / "female" / "emma.wav"),
+                ref_text="Already my slow steps had carried me Into the ancient wood so far, that I Could not perceive where I had entered it.",
+                tags=["english", "female", "audiobook", "studio"]
             ),
             VoiceProfile(
                 id="david_en",
-                name="David (Ingliz erkak - Xalqaro va jiddiy)",
+                name="David (Ingliz erkak - Audiokitob diktori)",
                 gender="male",
                 native_lang="en",
-                description="Deep, polished British/American executive narrator voice.",
+                description="Rich, expressive LibriTTS-R studio audiobook male narrator.",
                 audio_path=str(VOICES_DIR / "male" / "david.wav"),
-                ref_text="Welcome to the next generation of neural speech synthesis systems.",
-                tags=["english", "male", "deep", "corporate", "executive"]
-            )
+                ref_text="\"There were a few matters I noticed in Hobart Town that did not quite please me-the frequent use of profane language for instance-but on the whole I was delighted with the scheme.",
+                tags=["english", "male", "audiobook", "studio"]
+            ),
         ]
         self.voices = {v.id: v for v in defaults}
 

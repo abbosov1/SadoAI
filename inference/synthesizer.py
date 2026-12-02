@@ -25,6 +25,7 @@ import torch
 from config import (
     CHATTERBOX_UZ_DIR,
     CHECKPOINTS_DIR,
+    DEFAULT_ENGINE,
     DEFAULT_NFE_STEP,
     DEFAULT_SPEED,
     DEVICE,
@@ -32,7 +33,11 @@ from config import (
     HF_BASE_MODEL_ID,
     HF_CHATTERBOX_BASE_ID,
     HF_CHATTERBOX_UZ_ID,
+    HF_OMNIVOICE_ID,
     HF_RUSSIAN_MODEL_ID,
+    KOKORO_DIR,
+    KOKORO_MODEL_URL,
+    KOKORO_VOICES_URL,
     OUTPUT_DIR,
     RU_F5_DIR,
     SAMPLE_RATE,
@@ -73,6 +78,8 @@ class Text2SpeechEngine:
         self.voice_manager = VoiceManager()
 
         # Specialist backends (loaded lazily and swapped cleanly on 6GB GPUs)
+        self._omnivoice = None
+        self._kokoro = None
         self._chatterbox_uz = None
         self._f5_ru = None
         self._f5_en = None
@@ -87,7 +94,9 @@ class Text2SpeechEngine:
 
     # ---------------------- Backend Loaders & VRAM Swap ---------------------- #
     def _move_backend_to(self, backend_name: str, target_device: str):
-        if backend_name == "uz_chatterbox" and self._chatterbox_uz is not None:
+        if backend_name == "omnivoice" and self._omnivoice is not None:
+            self._omnivoice.to(target_device)
+        elif backend_name == "uz_chatterbox" and self._chatterbox_uz is not None:
             self._chatterbox_uz.t3.to(target_device)
             self._chatterbox_uz.s3gen.to(target_device)
             self._chatterbox_uz.ve.to(target_device)
@@ -118,6 +127,49 @@ class Text2SpeechEngine:
             torch.cuda.empty_cache()
         self._move_backend_to(backend_name, "cuda")
         self._active_cuda_backend = backend_name
+
+    def _ensure_omnivoice_loaded(self):
+        if self._omnivoice is not None:
+            return
+        from omnivoice import OmniVoice
+
+        if self.device == "cuda" and self._active_cuda_backend is not None:
+            self._move_backend_to(self._active_cuda_backend, "cpu")
+            self._active_cuda_backend = None
+            torch.cuda.empty_cache()
+
+        print(f"[SadoAI] Loading OmniVoice ({HF_OMNIVOICE_ID}) on {self.device}...")
+        dtype = torch.float16 if self.device == "cuda" else torch.float32
+        self._omnivoice = OmniVoice.from_pretrained(
+            HF_OMNIVOICE_ID,
+            device_map=self.device,
+            dtype=dtype,
+            load_asr=False,
+        )
+        if self.device == "cuda":
+            self._active_cuda_backend = "omnivoice"
+        print("[SadoAI] OmniVoice loaded successfully.")
+
+    def _ensure_kokoro_loaded(self):
+        if self._kokoro is not None:
+            return
+        import urllib.request
+        from kokoro_onnx import Kokoro
+
+        KOKORO_DIR.mkdir(parents=True, exist_ok=True)
+        model_path = KOKORO_DIR / "kokoro-v1.0.onnx"
+        voices_path = KOKORO_DIR / "voices-v1.0.bin"
+
+        if not model_path.exists():
+            print(f"[SadoAI] Downloading Kokoro-82M ONNX model to {model_path}...")
+            urllib.request.urlretrieve(KOKORO_MODEL_URL, str(model_path))
+        if not voices_path.exists():
+            print(f"[SadoAI] Downloading Kokoro-82M voices pack to {voices_path}...")
+            urllib.request.urlretrieve(KOKORO_VOICES_URL, str(voices_path))
+
+        print("[SadoAI] Loading Kokoro-82M ONNX engine...")
+        self._kokoro = Kokoro(str(model_path), str(voices_path))
+        print("[SadoAI] Kokoro-82M ONNX loaded successfully.")
 
     def _ensure_chatterbox_uz_loaded(self):
         if self._chatterbox_uz is not None:
@@ -342,6 +394,7 @@ class Text2SpeechEngine:
         nfe_step: int = DEFAULT_NFE_STEP,
         output_file: Optional[Union[str, Path]] = None,
         seed: Optional[int] = 42,
+        engine: str = DEFAULT_ENGINE,
         progress_callback: Optional[Callable[[int, int, str], None]] = None,
         cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[np.ndarray, int, Path]:
@@ -357,6 +410,7 @@ class Text2SpeechEngine:
                 nfe_step=nfe_step,
                 output_file=output_file,
                 seed=seed,
+                engine=engine,
                 progress_callback=progress_callback,
                 cancel_event=cancel_event,
             )
@@ -372,6 +426,7 @@ class Text2SpeechEngine:
         nfe_step: int = DEFAULT_NFE_STEP,
         output_file: Optional[Union[str, Path]] = None,
         seed: Optional[int] = 42,
+        engine: str = DEFAULT_ENGINE,
         progress_callback: Optional[Callable[[int, int, str], None]] = None,
         cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[np.ndarray, int, Path]:
@@ -389,6 +444,7 @@ class Text2SpeechEngine:
         _check_cancel()
         # 1. Resolve voice profile
         self.voice_manager.load_registry()
+        voice_profile = None
         if custom_ref_audio and custom_ref_text:
             ref_audio_path = Path(custom_ref_audio)
             ref_text = custom_ref_text
@@ -413,7 +469,13 @@ class Text2SpeechEngine:
         generated_wavs = []
         out_sr = SAMPLE_RATE
 
-        # 3. Route to specialist neural TTS engine
+        req_engine = (engine or DEFAULT_ENGINE).strip().lower()
+        # Kokoro-82M ONNX natively supports English preset voices; fallback to OmniVoice for UZ/RU/cloning
+        if req_engine == "kokoro" and (detected_lang != "en" or custom_ref_audio):
+            print(f"[SadoAI] Kokoro ONNX only supports English presets; routing {detected_lang.upper()} to OmniVoice.")
+            req_engine = "omnivoice"
+
+        # 3. Route to requested neural TTS engine
         if self.custom_model_path is not None:
             _report(0, total_chunks, "Maxsus model yuklanmoqda...")
             self._ensure_custom_f5_loaded()
@@ -432,6 +494,59 @@ class Text2SpeechEngine:
                     seed=seed + idx if seed is not None else -1,
                 )
                 generated_wavs.append(self._polish_audio(wav, out_sr))
+
+        elif req_engine == "kokoro":
+            _report(0, total_chunks, "Kokoro-82M ONNX yuklanmoqda...")
+            self._ensure_kokoro_loaded()
+            is_male = (voice_profile.gender == "male") if voice_profile else ("david" in speaker_name)
+            kokoro_voice = "am_michael" if is_male else "af_heart"
+            print(f"[Synthesize:Kokoro-ONNX] Voice: {kokoro_voice} ({speaker_name}) | Chunks: {total_chunks}")
+            for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"Kokoro ONNX: bo'lak {idx + 1}/{total_chunks}...")
+                samples, out_sr = self._kokoro.create(
+                    chunk,
+                    voice=kokoro_voice,
+                    speed=float(speed),
+                    lang="en-us",
+                )
+                generated_wavs.append(self._polish_audio(np.asarray(samples, dtype=np.float32), out_sr))
+
+        elif req_engine in ("omnivoice", "auto"):
+            from omnivoice.models.omnivoice import OmniVoiceGenerationConfig
+
+            _report(0, total_chunks, "OmniVoice neyron modeli yuklanmoqda...")
+            self._ensure_omnivoice_loaded()
+            self._activate_backend("omnivoice")
+            out_sr = int(getattr(self._omnivoice, "sampling_rate", getattr(self._omnivoice, "sample_rate", SAMPLE_RATE)))
+            steps = max(8, min(64, int(nfe_step)))
+            gen_cfg = OmniVoiceGenerationConfig(num_step=steps, guidance_scale=2.0)
+
+            _report(0, total_chunks, "Ovoz profili kodlanmoqda...")
+            clone_prompt = self._omnivoice.create_voice_clone_prompt(
+                ref_audio=str(ref_audio_path),
+                ref_text=ref_text,
+            )
+            print(f"[Synthesize:OmniVoice] Lang: {detected_lang} | Speaker: {speaker_name} | Steps: {steps} | Chunks: {total_chunks}")
+            for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"OmniVoice: bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
+                self._set_seed((seed + idx) if seed is not None else None)
+                with torch.no_grad():
+                    audios = self._omnivoice.generate(
+                        text=chunk,
+                        language=detected_lang,
+                        voice_clone_prompt=clone_prompt,
+                        speed=float(speed),
+                        generation_config=gen_cfg,
+                    )
+                aud = audios[0] if isinstance(audios, (list, tuple)) else audios
+                if hasattr(aud, "detach"):
+                    aud = aud.detach().cpu().numpy()
+                wav_np = np.asarray(aud, dtype=np.float32).squeeze()
+                generated_wavs.append(self._polish_audio(wav_np, out_sr))
+                if self.device == "cuda":
+                    torch.cuda.empty_cache()
 
         elif detected_lang == "uz":
             _report(0, total_chunks, "O'zbek neyron modeli yuklanmoqda...")

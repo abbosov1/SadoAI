@@ -14,17 +14,17 @@ pinned: false
 
 # 🎙️ SadoAI — O'zbek, Rus va Ingliz Tillari Uchun Ultra-Realistik AI Ovoz Platformasi
 
-**SadoAI** — **F5-TTS (Flow Matching Diffusion Transformer)** hamda **Chatterbox Multilingual** modellariga asoslangan, **O'zbek**, **Rus** va **Ingliz** tillarida yuqori sifatli nutq sintezi (TTS), **Zero-Shot ovoz klonlash**, **Liquid Glass** zamonaviy veb-studiya va to'liq **RBAC Admin Panel / CMS** tizimini birlashtirgan platforma.
+**SadoAI** — **OmniVoice (`k2-fsa/OmniVoice`)**, **Kokoro-82M ONNX**, **Chatterbox Uzbek** hamda **F5-TTS** modellarini birlashtirgan, **O'zbek**, **Rus** va **Ingliz** tillarida tezkor nutq sintezi (TTS), **Zero-Shot ovoz klonlash**, **Liquid Glass** zamonaviy veb-studiya va to'liq **RBAC Admin Panel / CMS** tizimi.
 
 ---
 
 ## 🌟 Asosiy Imkoniyatlar
 
-- **Uch Tilli Nutq Sintezi (UZ / RU / EN)**:
-  - **O'zbek tili**: Lotin va Kirill yozuvlarini avtomatik aniqlash, `o'`, `g'`, tutuq belgilari va sonlarni to'liq normalizatsiya qilish.
-  - **Rus tili**: `ruaccent` urg'u qo'yish va tabiiy adabiy intonatsiya.
-  - **Ingliz tili**: Sof va xalqaro talaffuz.
-- **12+ Tayyor Ovozlar Kutubxonasi (Voice Library)**: 6 ayol va 6 erkak professional ovoz namunalari (`voices/`).
+- **Ko'p-Modelli AI Sintez (Multi-Engine)**:
+  - **⚡ OmniVoice (Default — UZ / RU / EN)**: 600+ tilni qo'llab-quvvatlaydigan tezkor diffusion model va Zero-Shot ovoz klonlash.
+  - **🚀 Kokoro-82M ONNX (EN — Ultra-Tez)**: Ingliz tili uchun soniyadan kam vaqtda ishlovchi yengil ONNX model.
+  - **🎙️ SadoAI Pro (Chatterbox-UZ + F5-TTS RU/EN + RUAccent)**: O'zbek va Rus tillari uchun maxsus ixtisoslashgan studiya modellari.
+- **6 Ta Saralangan Studiya Ovozi (Voice Library)**: Har bir til uchun 1 ayol + 1 erkak diktor (`Nilufar`, `Jasur`, `Tatiana`, `Dmitry`, `Emma`, `David`).
 - **Zero-Shot Ovoz Klonlash**: 3–10 soniyalik audio namunadan yangi diktor ovozini bir zumda klonlash va saqlash.
 - **Executive Liquid Glass UI & SPA Routing**:
   - Real URL routing (`/studio`, `/voices`, `/clone`, `/history`, `/admin`, `/admin/users`, `/admin/cms`, `/admin/voices`, `/admin/training`).

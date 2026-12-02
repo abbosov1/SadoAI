@@ -5,7 +5,7 @@
     "gender": "female",
     "native_lang": "uz",
     "description": "Yumshoq, sokin va adabiy audiokitob diktori ovozi.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/nilufar.wav",
+    "audio_path": "voices/female/nilufar.wav",
     "ref_text": "Assalomu alaykum, aziz kitobxonlar. Bugun biz siz bilan inson qalbi va tafakkuri haqida suhbatlashamiz.",
     "tags": [
       "uzbek",
@@ -15,89 +15,13 @@
       "literary"
     ]
   },
-  "sevara_uz": {
-    "id": "sevara_uz",
-    "name": "Sevara (O'zbek ayol - Teleboshlovchi diktor)",
-    "gender": "female",
-    "native_lang": "uz",
-    "description": "Tiniq, madaniyatli va professional yangiliklar diktori ovozi.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/sevara.wav",
-    "ref_text": "bag'dodda aqsh qo'shinlarining iroqda bo'lib turishiga qarshi ommaviy namoyishlar bo'lib o'tdi",
-    "tags": [
-      "uzbek",
-      "female",
-      "soft",
-      "news",
-      "dictor"
-    ]
-  },
-  "madina_uz": {
-    "id": "madina_uz",
-    "name": "Madina (O'zbek ayol - Adabiy suhbatdosh)",
-    "gender": "female",
-    "native_lang": "uz",
-    "description": "Mayin, iliq va ravon adabiy-ma'rifiy suhbat ovozi.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/madina.wav",
-    "ref_text": "chaqaloqchaga atab ko'ylakchalar tikadigan odat chiqargandi",
-    "tags": [
-      "uzbek",
-      "female",
-      "warm",
-      "literary"
-    ]
-  },
-  "tatiana_ru": {
-    "id": "tatiana_ru",
-    "name": "Tatiana (Rus ayol - Adabiy diktor)",
-    "gender": "female",
-    "native_lang": "ru",
-    "description": "Чистый, выразительный студийный женский голос для литературы и новостей.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/tatiana.wav",
-    "ref_text": "Некоторые пациенты могли заразиться в больнице, думает доктор Молл, и по крайней мере двое были работниками здравоохранения в больнице.",
-    "tags": [
-      "russian",
-      "female",
-      "studio",
-      "narrative"
-    ]
-  },
-  "elena_ru": {
-    "id": "elena_ru",
-    "name": "Elena (Rus ayol - Mayin va samimiy)",
-    "gender": "female",
-    "native_lang": "ru",
-    "description": "Мягкий, спокойный и доверительный студийный женский тембр.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/elena.wav",
-    "ref_text": "Некоторые пациенты могли заразиться в больнице, думает доктор Молл, и по крайней мере двое были работниками здравоохранения в больнице.",
-    "tags": [
-      "russian",
-      "female",
-      "soft",
-      "warm"
-    ]
-  },
-  "emma_en": {
-    "id": "emma_en",
-    "name": "Emma (Ingliz ayol - Audiokitob diktori)",
-    "gender": "female",
-    "native_lang": "en",
-    "description": "Warm, articulate LibriTTS-R studio audiobook female narrator.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/female/emma.wav",
-    "ref_text": "Already my slow steps had carried me Into the ancient wood so far, that I Could not perceive where I had entered it.",
-    "tags": [
-      "english",
-      "female",
-      "audiobook",
-      "studio"
-    ]
-  },
   "jasur_uz": {
     "id": "jasur_uz",
     "name": "Jasur (O'zbek erkak - Adabiy diktor)",
     "gender": "male",
     "native_lang": "uz",
     "description": "Vazmin, yumshoq va ma'rifiy suhbat/diktor erkak ovozi.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/jasur.wav",
+    "audio_path": "voices/male/jasur.wav",
     "ref_text": "yevrokomissiya vakillari ixtiyoriy yondashuv ish bermayotganini ta'kidlamoqda",
     "tags": [
       "uzbek",
@@ -107,34 +31,19 @@
       "literary"
     ]
   },
-  "anvar_uz": {
-    "id": "anvar_uz",
-    "name": "Anvar (O'zbek erkak - Yangiliklar diktori)",
-    "gender": "male",
-    "native_lang": "uz",
-    "description": "Tiniq, ravon va ishonchli o'zbek tele-radio diktori ovozi.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/anvar.wav",
-    "ref_text": "ot olma piyodaning maslahati bilan xotin olma bo'ydoqning maslahati bilan",
+  "tatiana_ru": {
+    "id": "tatiana_ru",
+    "name": "Tatiana (Rus ayol - Adabiy diktor)",
+    "gender": "female",
+    "native_lang": "ru",
+    "description": "Чистый, выразительный студийный женский голос для литературы и новостей.",
+    "audio_path": "voices/female/tatiana.wav",
+    "ref_text": "Некоторые пациенты могли заразиться в больнице, думает доктор Молл, и по крайней мере двое были работниками здравоохранения в больнице.",
     "tags": [
-      "uzbek",
-      "male",
-      "news",
-      "clear"
-    ]
-  },
-  "temur_uz": {
-    "id": "temur_uz",
-    "name": "Temur (O'zbek erkak - Madaniy suhbatdosh)",
-    "gender": "male",
-    "native_lang": "uz",
-    "description": "Iliq, sokin va ta'sirchan adabiy suhbat uslubidagi ovoz.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/temur.wav",
-    "ref_text": "xotin g'ayratli bo'lib qozon qaynatmas qozon qaynatsa ham cho'mich o'ynatmas",
-    "tags": [
-      "uzbek",
-      "male",
-      "warm",
-      "conversational"
+      "russian",
+      "female",
+      "studio",
+      "narrative"
     ]
   },
   "dmitry_ru": {
@@ -143,7 +52,7 @@
     "gender": "male",
     "native_lang": "ru",
     "description": "Четкий, выразительный студийный мужской баритон с ровной дикцией.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/dmitry.wav",
+    "audio_path": "voices/male/dmitry.wav",
     "ref_text": "Если вы посетите Арктику или Антарктику зимой, вы узнаете, что такое полярная ночь, когда солнце не поднимается над горизонтом.",
     "tags": [
       "russian",
@@ -152,19 +61,19 @@
       "baritone"
     ]
   },
-  "alexei_ru": {
-    "id": "alexei_ru",
-    "name": "Alexei (Rus erkak - Samimiy diktor)",
-    "gender": "male",
-    "native_lang": "ru",
-    "description": "Мягкий и естественный студийный мужской голос для подкастов и чтения.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/alexei.wav",
-    "ref_text": "Насекомые были первыми животными, поднявшимися в воздух. Их способность летать помогала им легче ускользать от врагов, находить еду и партнеров.",
+  "emma_en": {
+    "id": "emma_en",
+    "name": "Emma (Ingliz ayol - Audiokitob diktori)",
+    "gender": "female",
+    "native_lang": "en",
+    "description": "Warm, articulate LibriTTS-R studio audiobook female narrator.",
+    "audio_path": "voices/female/emma.wav",
+    "ref_text": "Already my slow steps had carried me Into the ancient wood so far, that I Could not perceive where I had entered it.",
     "tags": [
-      "russian",
-      "male",
-      "soft",
-      "conversational"
+      "english",
+      "female",
+      "audiobook",
+      "studio"
     ]
   },
   "david_en": {
@@ -173,7 +82,7 @@
     "gender": "male",
     "native_lang": "en",
     "description": "Rich, expressive LibriTTS-R studio audiobook male narrator.",
-    "audio_path": "/media/abbosov/Mydisk/Projects/ml/Text2Speech/voices/male/david.wav",
+    "audio_path": "voices/male/david.wav",
     "ref_text": "\"There were a few matters I noticed in Hobart Town that did not quite please me-the frequent use of profane language for instance-but on the whole I was delighted with the scheme.",
     "tags": [
       "english",

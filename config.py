@@ -22,12 +22,21 @@ HF_CHATTERBOX_UZ_ID = "Abduqayum/uzbek-tts-natural-speech-chatterbox"
 HF_CHATTERBOX_BASE_ID = "ResembleAI/chatterbox"
 HF_BASE_MODEL_ID = "SWivid/F5-TTS"
 HF_RUSSIAN_MODEL_ID = "Misha24-10/F5-TTS_RUSSIAN"
+HF_OMNIVOICE_ID = "k2-fsa/OmniVoice"
+
+# Kokoro-82M ONNX release assets (English ultra-fast CPU/GPU synthesis)
+KOKORO_MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
+KOKORO_VOICES_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
 
 CHATTERBOX_UZ_DIR = CHECKPOINTS_DIR / "chatterbox_uz"
 RU_F5_DIR = CHECKPOINTS_DIR / "ru_f5"
 EN_F5_DIR = CHECKPOINTS_DIR / "en_f5"
-for d in [CHATTERBOX_UZ_DIR, RU_F5_DIR, EN_F5_DIR]:
+OMNIVOICE_DIR = CHECKPOINTS_DIR / "omnivoice"
+KOKORO_DIR = CHECKPOINTS_DIR / "kokoro"
+for d in [CHATTERBOX_UZ_DIR, RU_F5_DIR, EN_F5_DIR, OMNIVOICE_DIR, KOKORO_DIR]:
     d.mkdir(parents=True, exist_ok=True)
+
+DEFAULT_ENGINE = "omnivoice"
 
 # Device configuration (auto-detect CUDA or fallback to CPU)
 try:

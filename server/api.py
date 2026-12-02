@@ -168,6 +168,7 @@ class SynthesizeRequest(BaseModel):
     speed: float = DEFAULT_SPEED
     nfe_step: int = DEFAULT_NFE_STEP
     seed: Optional[int] = 42
+    engine: str = "omnivoice"
 
 
 class VoiceUpdateRequest(BaseModel):
@@ -373,7 +374,7 @@ def health():
         "gpu_name": gpu_name,
         "model_status": _model_status,
         "model_error": _model_error,
-        "active_model": "Chatterbox-UZ + F5-TTS-RU + F5-TTS-EN" if _active_model_path == "auto-trilingual" else Path(_active_model_path).name,
+        "active_model": "OmniVoice + Kokoro-ONNX + Chatterbox-UZ + F5-TTS" if _active_model_path == "auto-trilingual" else Path(_active_model_path).name,
         "active_model_path": _active_model_path,
         "ram": _read_ram_stats(),
         "cpu_count": os.cpu_count() or 1,
@@ -443,6 +444,7 @@ def _run_synthesis_job(job_id: str, payload: dict):
                 speed=float(payload.get("speed", DEFAULT_SPEED)),
                 nfe_step=int(payload.get("nfe_step", DEFAULT_NFE_STEP)),
                 seed=payload.get("seed", 42),
+                engine=payload.get("engine", "omnivoice"),
                 progress_callback=_on_progress,
                 cancel_event=cancel_ev,
             )
@@ -542,6 +544,7 @@ async def start_clone(
     lang: str = Form("auto"),
     speed: float = Form(DEFAULT_SPEED),
     nfe_step: int = Form(DEFAULT_NFE_STEP),
+    engine: str = Form("omnivoice"),
     save_to_bank: bool = Form(False),
     new_voice_name: str = Form(""),
     new_voice_gender: str = Form("female"),
@@ -609,6 +612,7 @@ async def start_clone(
                 "lang": lang,
                 "speed": speed,
                 "nfe_step": nfe_step,
+                "engine": engine,
                 "_user": user,
                 "_clone_label": new_voice_name.strip() or "Zero-Shot Klon",
             },

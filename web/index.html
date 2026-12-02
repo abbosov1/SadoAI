@@ -291,6 +291,15 @@
             </div>
 
             <div class="control-group">
+              <label class="control-label">AI Sintez Modeli (Engine)</label>
+              <select id="studioEngineSelect" class="liquid-select">
+                <option value="omnivoice">⚡ OmniVoice (UZ / RU / EN — Tezkor)</option>
+                <option value="kokoro">🚀 Kokoro-82M ONNX (EN — Ultra-Tez)</option>
+                <option value="studio_pro">🎙️ SadoAI Pro (Chatterbox-UZ + F5-TTS)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
               <div class="slider-header">
                 <label class="control-label">Nutq tezligi</label>
                 <span class="slider-val" id="speedVal">1.00x</span>
@@ -433,6 +442,14 @@
                 </div>
                 <input type="range" id="cloneNfe" min="16" max="32" step="8" value="24" class="liquid-slider lens-control" />
               </div>
+            </div>
+
+            <div class="control-group mt-12">
+              <label class="control-label">Klonlash Modeli (Engine)</label>
+              <select id="cloneEngineSelect" class="liquid-select">
+                <option value="omnivoice">⚡ OmniVoice (UZ / RU / EN — Tezkor)</option>
+                <option value="studio_pro">🎙️ SadoAI Pro (Chatterbox-UZ + F5-TTS)</option>
+              </select>
             </div>
 
             <button class="liquid-primary-btn lens-press mt-16" id="cloneRunBtn">
@@ -993,6 +1010,6 @@
   <!-- Hidden Global Audio Element -->
   <audio id="globalAudio" crossorigin="anonymous"></audio>
 
-  <script src="/static/app.js?v=6.1"></script>
+  <script src="/static/app.js?v=6.2"></script>
 </body>
 </html>

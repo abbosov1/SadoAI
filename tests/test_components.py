@@ -62,9 +62,9 @@ class TestVoiceManager(unittest.TestCase):
     def test_voice_count(self):
         female = self.vm.get_female_voices()
         male = self.vm.get_male_voices()
-        # Must have at least 3-5 female and 3-5 male voices
-        self.assertGreaterEqual(len(female), 5, "Kamida 5 ta qiz bola ovozi bo'lishi kerak")
-        self.assertGreaterEqual(len(male), 5, "Kamida 5 ta o'g'il bola ovozi bo'lishi kerak")
+        # Curated voice bank: 3 female (nilufar_uz, tatiana_ru, emma_en) + 3 male (jasur_uz, dmitry_ru, david_en)
+        self.assertGreaterEqual(len(female), 3, "Kamida 3 ta ayol ovozi bo'lishi kerak")
+        self.assertGreaterEqual(len(male), 3, "Kamida 3 ta erkak ovozi bo'lishi kerak")
 
     def test_audio_files_exist(self):
         for v in self.vm.voices.values():
