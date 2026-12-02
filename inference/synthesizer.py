@@ -79,6 +79,7 @@ class Text2SpeechEngine:
 
         # Specialist backends (loaded lazily and swapped cleanly on 6GB GPUs)
         self._omnivoice = None
+        self._omnivoice_prompt_cache: dict = {}
         self._kokoro = None
         self._chatterbox_uz = None
         self._f5_ru = None
@@ -150,6 +151,7 @@ class Text2SpeechEngine:
             dtype=dtype,
             load_asr=False,
         )
+        self._omnivoice.eval()
         if self.device == "cuda":
             self._active_cuda_backend = "omnivoice"
         print("[SadoAI] OmniVoice loaded successfully.")
@@ -526,19 +528,25 @@ class Text2SpeechEngine:
             steps = max(8, min(64, int(nfe_step)))
             gen_cfg = OmniVoiceGenerationConfig(num_step=steps, guidance_scale=2.0)
 
-            _report(0, total_chunks, "Ovoz profili kodlanmoqda...")
-            clone_prompt = self._omnivoice.create_voice_clone_prompt(
-                ref_audio=str(ref_audio_path),
-                ref_text=ref_text,
-            )
-            if self.device == "cuda":
-                torch.cuda.empty_cache()
+            _report(0, total_chunks, "Ovoz profili tayyorlanmoqda...")
+            cache_key = (str(ref_audio_path), ref_text, ref_audio_path.stat().st_mtime_ns)
+            clone_prompt = self._omnivoice_prompt_cache.get(cache_key)
+            if clone_prompt is None:
+                with torch.inference_mode():
+                    clone_prompt = self._omnivoice.create_voice_clone_prompt(
+                        ref_audio=str(ref_audio_path),
+                        ref_text=ref_text,
+                    )
+                self._omnivoice_prompt_cache[cache_key] = clone_prompt
+                if self.device == "cuda":
+                    torch.cuda.empty_cache()
+
             print(f"[Synthesize:OmniVoice] Lang: {detected_lang} | Speaker: {speaker_name} | Steps: {steps} | Chunks: {total_chunks}")
             for idx, chunk in enumerate(chunks):
                 _check_cancel()
                 _report(idx + 1, total_chunks, f"OmniVoice: bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
                 self._set_seed((seed + idx) if seed is not None else None)
-                with torch.no_grad():
+                with torch.inference_mode():
                     audios = self._omnivoice.generate(
                         text=chunk,
                         language=detected_lang,

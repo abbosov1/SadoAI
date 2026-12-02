@@ -6,6 +6,9 @@ Runs the FastAPI + Liquid Glass SPA on http://0.0.0.0:7860.
 import os
 import sys
 from pathlib import Path
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
 import uvicorn
 
 # Add project root to sys.path
