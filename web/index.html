@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SadoAI — Executive Neural Voice Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="stylesheet" href="/static/styles.css?v=6.0" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <!-- iOS 26 / Glisse Optical Liquid Glass SVG Refraction Filter -->
+  <svg class="svg-filters" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="ios-liquid-refract" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.018" numOctaves="2" seed="9" result="waveNoise" />
+        <feGaussianBlur in="waveNoise" stdDeviation="2.2" result="smoothWave" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothWave" scale="9" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Warm Obsidian + Botanical Lime + Amber Aurora Atmosphere -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+    <div class="aurora-orb orb-4"></div>
+    <div class="noise-overlay"></div>
+  </div>
+
+  <!-- ==================== AUTHENTICATION GATE ==================== -->
+  <div class="auth-stage" id="authStage">
+    <div class="auth-card glass-panel ios-glass specular-rim">
+      <div class="auth-emblem" aria-hidden="true">
+        <img src="/logo.svg" alt="SadoAI Logo" width="64" height="64" style="width:100%;height:100%;display:block;border-radius:18px;" />
+      </div>
+
+      <h1 class="auth-title"><span id="cmsAuthTitle">SadoAI</span> <span class="badge-pro">STUDIO</span></h1>
+      <p class="auth-sub" id="cmsAuthSub"></p>
+
+      <!-- Elastic Liquid Pill Switcher: Login vs Register -->
+      <div class="pill-track auth-tabs" id="authTabs" data-pill-group>
+        <div class="liquid-pill-indicator"></div>
+        <button type="button" class="pill-tab active" data-auth-mode="login">Kirish</button>
+        <button type="button" class="pill-tab" id="authRegisterTabBtn" data-auth-mode="register">Ro'yxatdan o'tish</button>
+      </div>
+
+      <!-- Verification State Overlay (Glassy OTP V15 Morph) -->
+      <div class="auth-verify-overlay hidden" id="authVerifyOverlay">
+        <div class="verify-orb" id="authVerifyOrb">
+          <div class="spinner-ring"></div>
+          <span class="verify-check hidden">✓</span>
+        </div>
+        <div class="verify-label" id="authVerifyLabel">Tekshirilmoqda...</div>
+        <div class="auth-verified-chips hidden" id="authVerifiedChips">
+          <div class="vchip glass-inner">
+            <span>📧 Identifikatsiya</span>
+            <span class="vchip-ok">Tasdiqlandi ✓</span>
+          </div>
+          <div class="vchip glass-inner">
+            <span>🔐 Himoyalangan sessiya</span>
+            <span class="vchip-ok">Faol ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form">
+        <div class="field-wrap">
+          <label for="loginEmail">Email manzil</label>
+          <input type="email" id="loginEmail" class="liquid-input" placeholder="name@example.com" required autocomplete="email" />
+        </div>
+        <div class="field-wrap">
+          <label for="loginPassword">Parol</label>
+          <input type="password" id="loginPassword" class="liquid-input" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="liquid-primary-btn lens-press mt-8" id="loginSubmitBtn">
+          <span class="btn-text">Platformaga Kirish →</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field-wrap">
+          <label for="regName">Ism va Familiya</label>
+          <input type="text" id="regName" class="liquid-input" placeholder="Ismingizni kiriting" required />
+        </div>
+        <div class="field-wrap">
+          <label for="regEmail">Email manzil</label>
+          <input type="email" id="regEmail" class="liquid-input" placeholder="name@example.com" required autocomplete="email" />
+        </div>
+        <div class="field-wrap">
+          <label for="regPassword">Parol (kamida 6 belgi)</label>
+          <input type="password" id="regPassword" class="liquid-input" placeholder="••••••••" minlength="6" required autocomplete="new-password" />
+        </div>
+        <button type="submit" class="liquid-primary-btn lens-press mt-8" id="registerSubmitBtn">
+          <span class="btn-text">Hisob Yaratish →</span>
+        </button>
+      </form>
+
+      <!-- Official Google OAuth 2.0 Section -->
+      <div class="oauth-divider" id="googleAuthSection">
+        <span>yoki</span>
+      </div>
+      <div class="google-auth-wrap" id="googleAuthWrap">
+        <div id="googleGsiButtonContainer" class="gsi-container"></div>
+        <button type="button" class="google-glass-btn lens-press" id="googleLoginBtn">
+          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.42-.19-2.03H12z"/>
+            <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64A9.99 9.99 0 0 0 12 22z"/>
+            <path fill="#4A90E2" d="M6.3 13.75A5.99 5.99 0 0 1 6 12c0-.61.11-1.2.3-1.75V7.61H2.89A9.99 9.99 0 0 0 2 12c0 1.61.39 3.14 1.08 4.39l3.22-2.64z"/>
+            <path fill="#FBBC05" d="M12 6.05c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.75 2 12 2A9.99 9.99 0 0 0 2.89 7.61l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/>
+          </svg>
+          <span>Google orqali davom etish</span>
+        </button>
+      </div>
+
+      <div class="auth-footer-status" id="authSystemPill">
+        <span class="status-dot ready"></span>
+        <span id="authHardwareText">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+  <div class="app-shell hidden" id="appShell">
+    <!-- Frosted Backdrop Scrim for Mobile / Tablet Drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Glassy Pill Sidebar (Desktop Sticky / Mobile & Tablet Slide-Over Drawer) -->
+    <aside class="sidebar glass-panel ios-glass specular-rim" id="sidebar" aria-label="Asosiy menyu">
+      <button type="button" class="sidebar-collapse-btn" id="sidebarToggleBtn" title="Yig'ish / Kengaytirish">
+        <span id="sidebarToggleIcon">‹</span>
+      </button>
+
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true" style="padding:0;border:none;background:none;">
+          <img src="/logo.svg" alt="SadoAI" width="44" height="44" style="width:44px;height:44px;display:block;border-radius:13px;" />
+        </div>
+        <div class="brand-text-wrap">
+          <div class="brand-title"><span id="cmsBrandName">SadoAI</span> <span class="badge-pro">PRO</span></div>
+          <div class="brand-sub" id="cmsBrandTagline"></div>
+        </div>
+        <button type="button" class="icon-circle-btn sm drawer-close-btn" id="sidebarMobileCloseBtn" aria-label="Menyuni yopish">✕</button>
+      </div>
+
+      <nav class="nav-menu" id="navMenu">
+        <div class="sidebar-active-pill" id="sidebarActivePill"></div>
+        <button class="nav-item active" data-view="studio" data-tooltip="Ovoz Studiyasi">
+          <span class="nav-icon">🎙️</span>
+          <span class="nav-label">Ovoz Studiyasi</span>
+        </button>
+        <button class="nav-item" data-view="voices" data-tooltip="Ovozlar Banki">
+          <span class="nav-icon">🎭</span>
+          <span class="nav-label">Ovozlar Banki</span>
+          <span class="nav-count" id="navVoiceCount">0</span>
+        </button>
+        <button class="nav-item" id="navCloneItem" data-view="clone" data-tooltip="Ovoz Klonlash">
+          <span class="nav-icon">🧬</span>
+          <span class="nav-label">Ovoz Klonlash</span>
+        </button>
+        <button class="nav-item" data-view="history" data-tooltip="Tarix va Fayllar">
+          <span class="nav-icon">🗂️</span>
+          <span class="nav-label">Tarix va Fayllar</span>
+        </button>
+
+        <div class="nav-divider admin-only hidden"></div>
+        <button class="nav-item admin-nav admin-only hidden" data-view="admin" data-tooltip="Boshqaruv Markazi">
+          <span class="nav-icon">🛡️</span>
+          <span class="nav-label">Admin Markazi</span>
+          <span class="pill-admin" id="navAdminBadge">ADMIN</span>
+        </button>
+      </nav>
+
+      <!-- Live Hardware Telemetry -->
+      <div class="system-status-card glass-inner" id="systemStatusCard">
+        <div class="status-row">
+          <span class="status-dot ready" id="modelDot"></span>
+          <span class="status-label" id="statusDeviceText">—</span>
+        </div>
+        <div class="status-meta" id="statusModelName">—</div>
+        <div class="status-meta" id="statusRamText">—</div>
+      </div>
+
+      <!-- User Profile Pill -->
+      <div class="user-profile-pill glass-inner" id="userProfilePill">
+        <div class="user-avatar" id="userAvatarInitials">—</div>
+        <div class="user-meta-wrap">
+          <div class="user-name" id="userDisplayName">—</div>
+          <div class="user-role-row">
+            <span class="role-badge user" id="userRoleBadge">USER</span>
+          </div>
+        </div>
+        <button type="button" class="icon-circle-btn sm" id="logoutBtn" title="Chiqish">⏻</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="main-viewport">
+      <!-- Dynamic Announcement Banner (Controlled from Admin CMS) -->
+      <div class="announcement-bar glass-panel specular-rim hidden" id="announcementBanner">
+        <span class="ann-dot"></span>
+        <span id="announcementText"></span>
+      </div>
+
+      <!-- Top Floating Command Bar (Desktop Route Capsule + Mobile/Tablet Liquid Glass Hamburger Header) -->
+      <div class="topbar glass-panel ios-glass specular-rim">
+        <div class="topbar-left">
+          <button type="button" class="hamburger-btn lens-press" id="hamburgerBtn" aria-label="Menyuni ochish" aria-expanded="false">
+            <span class="hamburger-box">
+              <span class="hbar-line line-1"></span>
+              <span class="hbar-line line-2"></span>
+              <span class="hbar-line line-3"></span>
+            </span>
+          </button>
+          <div class="mobile-brand-mark" aria-hidden="true" style="padding:0;border:none;background:none;">
+            <img src="/logo.svg" alt="SadoAI" width="34" height="34" style="width:34px;height:34px;display:block;border-radius:10px;" />
+          </div>
+          <div class="topbar-titles">
+            <span class="topbar-crumb" id="topbarTitle">Neyron Nutq Studiyasi</span>
+            <span class="topbar-sub" id="topbarEngineBadge"></span>
+          </div>
+        </div>
+        <div class="pill-track topbar-pills" id="topbarRoutePills" data-pill-group>
+          <div class="liquid-pill-indicator"></div>
+          <button type="button" class="pill-tab active" data-view="studio">Studiya</button>
+          <button type="button" class="pill-tab" data-view="voices">Ovozlar</button>
+          <button type="button" class="pill-tab" id="topCloneTabBtn" data-view="clone">Klonlash</button>
+          <button type="button" class="pill-tab" data-view="history">Tarix</button>
+          <button type="button" class="pill-tab admin-only hidden" data-view="admin">Admin</button>
+        </div>
+        <div class="topbar-right">
+          <span class="live-chip device-chip"><span class="dot-emerald"></span> <span id="topbarDeviceChip">—</span></span>
+          <span class="live-chip role-chip" id="topbarRoleChip">—</span>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 1: STUDIO ==================== -->
+      <section class="view active" id="view-studio">
+        <header class="view-header" data-stagger="0">
+          <div>
+            <h1 id="cmsStudioTitle">Neyron Nutq Studiyasi</h1>
+            <p class="subtitle" id="cmsStudioSub"></p>
+          </div>
+          <div class="header-actions" id="sampleChipsWrap">
+            <button class="glass-btn ghost sample-chip lens-press" data-sample-lang="uz">🇺🇿 O'zbekcha namuna</button>
+            <button class="glass-btn ghost sample-chip lens-press" data-sample-lang="ru">🇷🇺 Ruscha namuna</button>
+            <button class="glass-btn ghost sample-chip lens-press" data-sample-lang="en">🇬🇧 Inglizcha namuna</button>
+          </div>
+        </header>
+
+        <div class="studio-grid">
+          <div class="glass-panel specular-rim studio-editor-card" data-stagger="1">
+            <div class="card-top-bar">
+              <div class="pill-track" id="studioLangPills" data-pill-group>
+                <div class="liquid-pill-indicator"></div>
+                <button class="pill-tab active" data-lang="auto">✨ Avto-til</button>
+                <button class="pill-tab" data-lang="uz">🇺🇿 O'zbek</button>
+                <button class="pill-tab" data-lang="ru">🇷🇺 Русский</button>
+                <button class="pill-tab" data-lang="en">🇬🇧 English</button>
+              </div>
+              <div class="detected-badge" id="detectedLangBadge">Aniqlangan: —</div>
+            </div>
+
+            <textarea id="studioText" class="liquid-textarea" rows="7" placeholder=""></textarea>
+
+            <div class="editor-footer">
+              <span class="char-counter" id="charCounter">0 belgi</span>
+              <button class="glass-btn sm ghost" id="toggleNormalizerBtn">🔍 Normalizatsiya ko'rinishi</button>
+            </div>
+
+            <div class="normalizer-drawer hidden" id="normalizerDrawer">
+              <div class="drawer-label">Modelga uzatiladigan normallashtirilgan matn:</div>
+              <div class="normalized-preview" id="normalizedPreview">—</div>
+            </div>
+          </div>
+
+          <div class="glass-panel specular-rim studio-controls-card" data-stagger="2">
+            <div class="control-group">
+              <label class="control-label">Tanlangan Diktor</label>
+              <div class="selected-voice-box glass-inner" id="selectedVoiceBox">
+                <div class="voice-avatar female" id="selectedVoiceAvatar">🎙️</div>
+                <div class="voice-info">
+                  <div class="voice-name" id="selectedVoiceName">—</div>
+                  <div class="voice-sub" id="selectedVoiceMeta">—</div>
+                </div>
+                <button class="icon-circle-btn lens-press" id="previewSelectedVoiceBtn" title="Namunani eshitish">▶</button>
+              </div>
+              <select id="studioVoiceSelect" class="liquid-select"></select>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <label class="control-label">Nutq tezligi</label>
+                <span class="slider-val" id="speedVal">1.00x</span>
+              </div>
+              <input type="range" id="studioSpeed" min="0.7" max="1.4" step="0.05" value="1.0" class="liquid-slider lens-control" />
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <label class="control-label">Sifat qadamlari (NFE)</label>
+                <span class="slider-val" id="nfeVal">24 qadam</span>
+              </div>
+              <input type="range" id="studioNfe" min="16" max="32" step="8" value="24" class="liquid-slider lens-control" />
+            </div>
+
+            <div class="control-group row-inline">
+              <label class="control-label">Random Seed</label>
+              <input type="number" id="studioSeed" value="42" class="liquid-input sm-input" />
+            </div>
+
+            <button class="liquid-primary-btn lens-press" id="generateBtn">
+              <span class="btn-text" id="generateBtnText">✨ Ovozni Yaratish (Sintez)</span>
+            </button>
+
+            <div class="job-progress hidden" id="studioProgress">
+              <div class="progress-bar-track"><div class="progress-bar-indeterminate"></div></div>
+              <div class="progress-caption" id="studioProgressText">Sintez qilinmoqda...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: VOICE GALLERY ==================== -->
+      <section class="view" id="view-voices">
+        <header class="view-header" data-stagger="0">
+          <div>
+            <h1>Studiyaviy Ovozlar Banki</h1>
+            <p class="subtitle">Real inson diktorlari namunalari — eshitib ko'ring va bir tugma bilan studiyada tanlang</p>
+          </div>
+          <div class="header-actions">
+            <input type="text" id="voiceSearchInput" class="liquid-input search-input" placeholder="Ovoz yoki til qidirish..." />
+          </div>
+        </header>
+
+        <div class="filter-row mb-16" data-stagger="1">
+          <div class="pill-track" id="voiceGenderFilter" data-pill-group>
+            <div class="liquid-pill-indicator"></div>
+            <button class="pill-tab active" data-gender="all">Hammasi</button>
+            <button class="pill-tab" data-gender="female">👩 Ayol ovozlari</button>
+            <button class="pill-tab" data-gender="male">👨 Erkak ovozlari</button>
+          </div>
+          <div class="pill-track" id="voiceLangFilter" data-pill-group>
+            <div class="liquid-pill-indicator"></div>
+            <button class="pill-tab active" data-lang="all">Barcha tillar</button>
+            <button class="pill-tab" data-lang="uz">🇺🇿 O'zbek</button>
+            <button class="pill-tab" data-lang="ru">🇷🇺 Русский</button>
+            <button class="pill-tab" data-lang="en">🇬🇧 English</button>
+          </div>
+        </div>
+
+        <div class="voice-grid" id="voiceGalleryGrid" data-stagger="2"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: VOICE CLONING ==================== -->
+      <section class="view" id="view-clone">
+        <header class="view-header" data-stagger="0">
+          <div>
+            <h1 id="cmsCloneTitle">Zero-Shot Ovoz Klonlash</h1>
+            <p class="subtitle" id="cmsCloneSub"></p>
+          </div>
+        </header>
+
+        <div class="studio-grid">
+          <div class="glass-panel specular-rim clone-input-card" data-stagger="1">
+            <h3>1. Namunaviy Ovozni Kiriting</h3>
+
+            <div class="recorder-box glass-inner mt-12">
+              <div class="rec-header">
+                <span class="rec-badge" id="cloneRecStatus">Mikrofon tayyor</span>
+                <span class="rec-timer" id="cloneRecTimer">00:00</span>
+              </div>
+              <canvas id="cloneMicCanvas" class="mic-canvas" width="460" height="64"></canvas>
+              <div class="rec-controls">
+                <button class="glass-btn danger-soft" id="cloneRecStartBtn">⏺️ Mikrofondan yozish</button>
+                <button class="glass-btn hidden" id="cloneRecStopBtn">⏹️ To'xtatish</button>
+                <label class="glass-btn file-label">
+                  📂 Audio fayl yuklash
+                  <input type="file" id="cloneFileInput" accept="audio/*" hidden />
+                </label>
+              </div>
+              <div class="file-picked-info hidden mt-8" id="cloneAudioPreviewWrap">
+                <audio id="clonePreviewAudio" controls class="mini-audio"></audio>
+              </div>
+            </div>
+
+            <div class="control-group mt-16">
+              <label class="control-label">Namunada aynan nima deyilgan? (Aniq transkript)</label>
+              <textarea id="cloneRefText" class="liquid-textarea sm-area" rows="3" placeholder="Audio namunada aytilgan so'zlarni yozing..."></textarea>
+            </div>
+
+            <div class="save-bank-toggle glass-inner mt-12">
+              <label class="liquid-switch-row">
+                <input type="checkbox" id="cloneSaveToBank" class="liquid-switch-input" />
+                <span class="liquid-switch-track"><span class="liquid-switch-thumb"></span></span>
+                <span>Bu ovozni doimiy ravishda <strong>Ovozlar Bankiga</strong> saqlash</span>
+              </label>
+              <div class="save-bank-fields hidden mt-12" id="cloneSaveFields">
+                <input type="text" id="cloneNewVoiceName" class="liquid-input" placeholder="Yangi ovoz nomi" />
+                <div class="row-2">
+                  <select id="cloneNewVoiceGender" class="liquid-select">
+                    <option value="male">👨 Erkak ovozi</option>
+                    <option value="female">👩 Ayol ovozi</option>
+                  </select>
+                  <select id="cloneNewVoiceLang" class="liquid-select">
+                    <option value="uz">🇺🇿 O'zbekcha</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                    <option value="en">🇬🇧 English</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel specular-rim clone-target-card" data-stagger="2">
+            <h3>2. Klonlangan Ovoz Gapiradigan Yangi Matn</h3>
+            <textarea id="cloneTargetText" class="liquid-textarea mt-12" rows="7" placeholder="Klonlangan ovoz qaysi matnni o'qib bersin?"></textarea>
+
+            <div class="row-2 mt-16">
+              <div class="control-group">
+                <div class="slider-header">
+                  <label class="control-label">Tezlik</label>
+                  <span class="slider-val" id="cloneSpeedVal">1.00x</span>
+                </div>
+                <input type="range" id="cloneSpeed" min="0.7" max="1.4" step="0.05" value="1.0" class="liquid-slider lens-control" />
+              </div>
+              <div class="control-group">
+                <div class="slider-header">
+                  <label class="control-label">Sifat (NFE)</label>
+                  <span class="slider-val" id="cloneNfeVal">24</span>
+                </div>
+                <input type="range" id="cloneNfe" min="16" max="32" step="8" value="24" class="liquid-slider lens-control" />
+              </div>
+            </div>
+
+            <button class="liquid-primary-btn lens-press mt-16" id="cloneRunBtn">
+              <span class="btn-text" id="cloneBtnText">🧬 Klonlash va Gapirtirish</span>
+            </button>
+
+            <div class="job-progress hidden" id="cloneProgress">
+              <div class="progress-bar-track"><div class="progress-bar-indeterminate"></div></div>
+              <div class="progress-caption" id="cloneProgressText">Ovoz klonlanmoqda...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: HISTORY ==================== -->
+      <section class="view" id="view-history">
+        <header class="view-header" data-stagger="0">
+          <div>
+            <h1>Yaratilgan Audiolar Tarixi</h1>
+            <p class="subtitle">Sintez qilingan barcha WAV yozuvlar — eshitish, yuklab olish yoki tozalash</p>
+          </div>
+          <button class="glass-btn lens-press" id="refreshHistoryBtn">🔄 Yangilash</button>
+        </header>
+
+        <div class="glass-panel specular-rim" data-stagger="1">
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: EXECUTIVE ADMIN CENTER ==================== -->
+      <section class="view" id="view-admin">
+        <header class="view-header" data-stagger="0">
+          <div>
+            <h1>SadoAI Boshqaruv va Tahlil Markazi</h1>
+            <p class="subtitle">Real-vaqt telemetriyasi, foydalanuvchilar faolligi, ovozlar banki va to'liq sayt boshqaruvi</p>
+          </div>
+          <button class="glass-btn lens-press" id="refreshAdminBtn">🔄 Ma'lumotlarni Yangilash</button>
+        </header>
+
+        <!-- Elastic Liquid Pill Admin Subtabs -->
+        <div class="pill-track admin-tabs-wrap mb-16" id="adminSubTabs" data-pill-group data-stagger="1">
+          <div class="liquid-pill-indicator"></div>
+          <button class="pill-tab active" data-subtab="adm-analytics">📊 Analitika & Faollik</button>
+          <button class="pill-tab" data-subtab="adm-team">👥 Foydalanuvchilar & Adminlar</button>
+          <button class="pill-tab" data-subtab="adm-cms">🎛️ Sayt Boshqaruvi (CMS)</button>
+          <button class="pill-tab" data-subtab="adm-voices">🎭 Ovozlar CRUD</button>
+          <button class="pill-tab" data-subtab="adm-training">🔥 Dataset & Fine-Tuning</button>
+        </div>
+
+        <!-- ==================== ADMIN SUBTAB 1: REAL ANALYTICS (CHARTS + LISTS) ==================== -->
+        <div class="admin-subtab active" id="subtab-adm-analytics">
+          <!-- KPI Row -->
+          <div class="kpi-grid mb-16" id="adminKpiGrid">
+            <div class="glass-panel specular-rim kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Jami Generatsiyalar</span><span class="kpi-badge lime">REAL</span></div>
+              <div class="kpi-value" id="kpiGenerations">0</div>
+              <div class="kpi-sub" id="kpiGenBreakdown">0 TTS · 0 Klon · 0s audio</div>
+            </div>
+            <div class="glass-panel specular-rim kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Foydalanuvchilar & Faollik</span><span class="kpi-badge mint" id="kpiOnlineChip">0 online</span></div>
+              <div class="kpi-value" id="kpiUsers">0</div>
+              <div class="kpi-sub" id="kpiUsersBreakdown">24s ichida faol: 0 · Admin: 0</div>
+            </div>
+            <div class="glass-panel specular-rim kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Ovozlar & Yozuvlar</span><span class="kpi-badge amber" id="kpiVoicesBreakdown">0 ayol · 0 erkak</span></div>
+              <div class="kpi-value" id="kpiVoices">0</div>
+              <div class="kpi-sub" id="kpiOutputsSub">0 ta saqlangan WAV · 0 dataset</div>
+            </div>
+            <div class="glass-panel specular-rim kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Neyron Dvigatel & GPU</span><span class="kpi-badge coral" id="gaugeDeviceTag">—</span></div>
+              <div class="kpi-value kpi-device-text" id="kpiDevice">—</div>
+              <div class="kpi-sub" id="kpiActiveModel">—</div>
+            </div>
+          </div>
+
+          <!-- Primary Charts Grid: 14-Day Timeline + Feature Donut & VRAM Gauge -->
+          <div class="analytics-grid-main mb-16">
+            <!-- 14-Day Real Activity Timeline Bar Chart (4.mp4 V32 Style) -->
+            <div class="glass-panel specular-rim chart-card">
+              <div class="card-top-bar">
+                <div>
+                  <h3>14 Kunlik Platforma Faolligi</h3>
+                  <p class="card-hint">Kunlar kesimida real TTS sintezlar, ovoz klonlash va tizimga kirishlar</p>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="leg-dot lime"></i>TTS</span>
+                  <span><i class="leg-dot amber"></i>Klon</span>
+                  <span><i class="leg-dot mint"></i>Login</span>
+                </div>
+              </div>
+              <div class="timeline-chart" id="dailyTimelineChart"></div>
+            </div>
+
+            <!-- Right Column: Feature Split Donut + Language Mix + GPU Semi-Gauge -->
+            <div class="glass-panel specular-rim gauge-card">
+              <div class="card-top-bar">
+                <h3>Xizmatlar Ulushi & Xotira</h3>
+                <span class="tag-chip" id="totalCharsChip">0 belgi</span>
+              </div>
+
+              <div class="donut-and-gauge">
+                <!-- SVG Ring Donut Chart: TTS vs Clone -->
+                <div class="donut-box">
+                  <svg class="donut-svg" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
+                    <circle id="donutCloneArc" cx="60" cy="60" r="44" fill="none" stroke="#f59e0b" stroke-width="12" stroke-dasharray="276.46" stroke-dashoffset="276.46" transform="rotate(-90 60 60)" stroke-linecap="round" />
+                    <circle id="donutTtsArc" cx="60" cy="60" r="44" fill="none" stroke="#c8f542" stroke-width="12" stroke-dasharray="276.46" stroke-dashoffset="276.46" transform="rotate(-90 60 60)" stroke-linecap="round" />
+                  </svg>
+                  <div class="donut-center">
+                    <div class="donut-val" id="donutTotalVal">0</div>
+                    <div class="donut-lbl">So'rov</div>
+                  </div>
+                </div>
+
+                <!-- Semi-Circular GPU VRAM Gauge (3.mp4 Style) -->
+                <div class="gauge-wrap">
+                  <svg class="semi-gauge" viewBox="0 0 200 115">
+                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round" />
+                    <path id="gaugeArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#sadoGaugeGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" />
+                    <defs>
+                      <linearGradient id="sadoGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#c8f542" />
+                        <stop offset="55%" stop-color="#f59e0b" />
+                        <stop offset="100%" stop-color="#fb7185" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="gauge-center-val">
+                    <div class="gauge-pct" id="gaugePctText">0%</div>
+                    <div class="gauge-sub" id="gaugeDetailText">0.0 / 0.0 GB</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Language Stacked Mix Bar + Vertical Mini Bars (5.mp4 CRM Style) -->
+              <div class="mt-12">
+                <div class="slider-header mb-8">
+                  <span class="control-label">Tillar kesimida (Generatsiya / Diktorlar)</span>
+                  <span class="tag-chip" id="langTotalChip">0 diktor</span>
+                </div>
+                <div class="stacked-mix-bar" id="adminLangStackedBar">
+                  <div class="mix-seg lime" id="mixUz" style="flex-grow: 0"></div>
+                  <div class="mix-seg amber" id="mixRu" style="flex-grow: 0"></div>
+                  <div class="mix-seg mint" id="mixEn" style="flex-grow: 0"></div>
+                </div>
+                <div class="lang-bars compact-bars" id="adminLangBars">
+                  <div class="bar-col">
+                    <div class="bar-track"><div class="bar-fill lime" id="barUz" style="height:0%"></div></div>
+                    <div class="bar-label">🇺🇿 UZ (<span id="cntUz">0</span>)</div>
+                  </div>
+                  <div class="bar-col">
+                    <div class="bar-track"><div class="bar-fill amber" id="barRu" style="height:0%"></div></div>
+                    <div class="bar-label">🇷🇺 RU (<span id="cntRu">0</span>)</div>
+                  </div>
+                  <div class="bar-col">
+                    <div class="bar-track"><div class="bar-fill mint" id="barEn" style="height:0%"></div></div>
+                    <div class="bar-label">🇬🇧 EN (<span id="cntEn">0</span>)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Chart + Detailed List Row: Most Used Voices & Most Active Users -->
+          <div class="studio-grid mb-16">
+            <div class="glass-panel specular-rim">
+              <div class="card-top-bar">
+                <div>
+                  <h3>Eng Ko'p Ishlatilgan Ovozlar</h3>
+                  <p class="card-hint">Diagramma va batafsil ko'rsatkichlar ro'yxati</p>
+                </div>
+              </div>
+              <div class="hbar-chart" id="topVoicesChart"></div>
+              <div class="section-sep"></div>
+              <div class="compact-table-list" id="topVoicesList"></div>
+            </div>
+
+            <div class="glass-panel specular-rim">
+              <div class="card-top-bar">
+                <div>
+                  <h3>Eng Faol Foydalanuvchilar</h3>
+                  <p class="card-hint">Kim qancha sintez, klonlash va belgi ishlatgani (Diagramma + Ro'yxat)</p>
+                </div>
+              </div>
+              <div class="hbar-chart" id="topUsersChart"></div>
+              <div class="section-sep"></div>
+              <div class="compact-table-list" id="topUsersQuickList"></div>
+            </div>
+          </div>
+
+          <!-- Real-Time Chronological Audit Feed List -->
+          <div class="glass-panel specular-rim">
+            <div class="card-top-bar">
+              <div>
+                <h3>Jonli Harakatlar Jurnali (Audit Ro'yxati)</h3>
+                <p class="card-hint">Har bir login, ro'yxatdan o'tish, sintez va ovoz klonlash amallari real vaqtda</p>
+              </div>
+            </div>
+            <div class="audit-list" id="recentEventsList"></div>
+          </div>
+        </div>
+
+        <!-- ==================== ADMIN SUBTAB 2: USER & ADMIN MANAGEMENT ==================== -->
+        <div class="admin-subtab" id="subtab-adm-team">
+          <div class="user-mgmt-layout">
+            <div class="glass-panel specular-rim">
+              <h3>Yangi Hisob Yaratish</h3>
+              <p class="card-hint mb-12">Yangi Admin yoki Foydalanuvchi qo'shing. Qo'shilgan adminlar boshqa adminlarni va Superadminni o'chira olmaydi.</p>
+              <div class="form-stack">
+                <input type="text" id="newAdminName" class="liquid-input" placeholder="Ism va familiya" />
+                <input type="email" id="newAdminEmail" class="liquid-input" placeholder="email@example.com" />
+                <input type="password" id="newAdminPass" class="liquid-input" placeholder="Parol (kamida 6 belgi)" />
+                <select id="newAccountRole" class="liquid-select">
+                  <option value="admin">🛡️ Admin sifatida qo'shish</option>
+                  <option value="user">👤 Oddiy foydalanuvchi sifatida qo'shish</option>
+                </select>
+                <button class="liquid-primary-btn lens-press" id="addAdminBtn">➕ Hisobni Qo'shish</button>
+              </div>
+            </div>
+
+            <div class="glass-panel specular-rim">
+              <div class="card-top-bar">
+                <div>
+                  <h3>Barcha Foydalanuvchilar va Adminlar Ro'yxati</h3>
+                  <p class="card-hint">Ro'yxatdan o'tgan sana, oxirgi login, onlayn holat, Google OAuth va foydalanish statistikasi</p>
+                </div>
+                <input type="text" id="userMgmtSearch" class="liquid-input search-input" placeholder="Ism yoki email qidirish..." />
+              </div>
+
+              <div class="pill-track mb-12" id="userRoleFilterPills" data-pill-group>
+                <div class="liquid-pill-indicator"></div>
+                <button type="button" class="pill-tab active" data-ufilter="all">Barchasi</button>
+                <button type="button" class="pill-tab" data-ufilter="online">🟢 Faol (Online)</button>
+                <button type="button" class="pill-tab" data-ufilter="admins">🛡️ Adminlar</button>
+                <button type="button" class="pill-tab" data-ufilter="users">👤 Userlar</button>
+                <button type="button" class="pill-tab" data-ufilter="blocked">🚫 Bloklangan</button>
+              </div>
+
+              <div class="users-mgmt-list" id="adminUsersList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ADMIN SUBTAB 3: FULL SITE CONTROL CMS ==================== -->
+        <div class="admin-subtab" id="subtab-adm-cms">
+          <div class="studio-grid">
+            <div class="glass-panel specular-rim">
+              <h3>Brend, Matnlar va Namunalarni Boshqarish</h3>
+              <p class="card-hint mb-12">Saytdagi barcha asosiy yozuvlar, e'lonlar va studiya namunalarini shu yerdan jonli o'zgartiring.</p>
+              <div class="form-stack">
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Platforma nomi</label>
+                    <input type="text" id="cfgSiteName" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Qisqa shior (Tagline)</label>
+                    <input type="text" id="cfgSiteTagline" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="field-wrap">
+                  <label>Yuqori E'lon Banneri (bo'sh qoldirilsa ko'rinmaydi)</label>
+                  <input type="text" id="cfgBanner" class="liquid-input" placeholder="Masalan: Yangi O'zbek studiya ovozlari qo'shildi!" />
+                </div>
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Kirish oynasi sarlavhasi</label>
+                    <input type="text" id="cfgAuthTitle" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Kirish oynasi tavsifi</label>
+                    <input type="text" id="cfgAuthSub" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Studiya sarlavhasi</label>
+                    <input type="text" id="cfgStudioTitle" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Studiya tavsifi</label>
+                    <input type="text" id="cfgStudioSub" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="field-wrap">
+                  <label>Studiya matn maydoni ko'rsatmasi (Placeholder)</label>
+                  <input type="text" id="cfgStudioPlaceholder" class="liquid-input" />
+                </div>
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Klonlash sarlavhasi</label>
+                    <input type="text" id="cfgCloneTitle" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Klonlash tavsifi</label>
+                    <input type="text" id="cfgCloneSub" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="field-wrap">
+                  <label>🇺🇿 O'zbekcha tezkor namuna matni</label>
+                  <textarea id="cfgSampleUz" class="liquid-textarea sm-area" rows="2"></textarea>
+                </div>
+                <div class="field-wrap">
+                  <label>🇷🇺 Ruscha tezkor namuna matni</label>
+                  <textarea id="cfgSampleRu" class="liquid-textarea sm-area" rows="2"></textarea>
+                </div>
+                <div class="field-wrap">
+                  <label>🇬🇧 Inglizcha tezkor namuna matni</label>
+                  <textarea id="cfgSampleEn" class="liquid-textarea sm-area" rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel specular-rim">
+              <h3>Ruxsatlar, Limitlar va Google OAuth 2.0</h3>
+              <p class="card-hint mb-12">Platforma funksiyalarini yoqish/o'chirish hamda rasmiy Google kirish tizimini ulash.</p>
+
+              <div class="form-stack">
+                <div class="glass-inner switch-stack">
+                  <label class="liquid-switch-row">
+                    <input type="checkbox" id="cfgAllowReg" class="liquid-switch-input" checked />
+                    <span class="liquid-switch-track"><span class="liquid-switch-thumb"></span></span>
+                    <span>Yangi foydalanuvchilar ro'yxatdan o'tishiga ruxsat</span>
+                  </label>
+                  <label class="liquid-switch-row">
+                    <input type="checkbox" id="cfgAllowClone" class="liquid-switch-input" checked />
+                    <span class="liquid-switch-track"><span class="liquid-switch-thumb"></span></span>
+                    <span>Oddiy foydalanuvchilarga Ovoz Klonlashga ruxsat</span>
+                  </label>
+                  <label class="liquid-switch-row">
+                    <input type="checkbox" id="cfgGoogleEnabled" class="liquid-switch-input" checked />
+                    <span class="liquid-switch-track"><span class="liquid-switch-thumb"></span></span>
+                    <span>Google orqali kirish (OAuth 2.0) tugmasini yoqish</span>
+                  </label>
+                </div>
+
+                <div class="row-3">
+                  <div class="field-wrap">
+                    <label>Maks. belgilar</label>
+                    <input type="number" id="cfgMaxChars" class="liquid-input" value="2500" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Standart tezlik</label>
+                    <input type="number" step="0.05" id="cfgDefSpeed" class="liquid-input" value="1.0" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Standart NFE</label>
+                    <input type="number" step="8" id="cfgDefNfe" class="liquid-input" value="24" />
+                  </div>
+                </div>
+
+                <div class="glass-inner oauth-config-box">
+                  <div class="drawer-label">Google Cloud Console -> OAuth 2.0 Client sozlamalari</div>
+                  <div class="field-wrap mt-8">
+                    <label>Google Client ID (`.apps.googleusercontent.com`)</label>
+                    <input type="text" id="cfgGoogleClientId" class="liquid-input" placeholder="1234567890-abc.apps.googleusercontent.com" />
+                  </div>
+                  <div class="field-wrap mt-8">
+                    <label>Google Client Secret (Redirect flow uchun ixtiyoriy)</label>
+                    <input type="password" id="cfgGoogleClientSecret" class="liquid-input" placeholder="GOCSPX-..." />
+                  </div>
+                  <div class="oauth-callback-hint mt-8">
+                    Authorized Redirect URI: <code id="oauthCallbackUrlHint">/api/auth/google/callback</code>
+                  </div>
+                </div>
+
+                <button class="liquid-primary-btn lens-press mt-8" id="saveSiteConfigBtn">
+                  💾 Barcha Sayt Sozlamalarini Saqlash
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ADMIN SUBTAB 4: VOICES CRUD ==================== -->
+        <div class="admin-subtab" id="subtab-adm-voices">
+          <div class="studio-grid">
+            <div class="glass-panel specular-rim">
+              <h3>Yangi Diktor Ovozi Qo'shish</h3>
+              <div class="recorder-box glass-inner mt-12">
+                <div class="rec-header">
+                  <span class="rec-badge" id="admRecStatus">Tayyor</span>
+                  <span class="rec-timer" id="admRecTimer">00:00</span>
+                </div>
+                <canvas id="admMicCanvas" class="mic-canvas" width="420" height="52"></canvas>
+                <div class="rec-controls">
+                  <button class="glass-btn danger-soft" id="admRecStartBtn">⏺️ Yozish</button>
+                  <button class="glass-btn hidden" id="admRecStopBtn">⏹️ Stop</button>
+                  <label class="glass-btn file-label">
+                    📂 WAV/MP3
+                    <input type="file" id="admVoiceFileInput" accept="audio/*" hidden />
+                  </label>
+                </div>
+                <div class="hidden mt-8" id="admVoicePreviewWrap">
+                  <audio id="admVoicePreviewAudio" controls class="mini-audio"></audio>
+                </div>
+              </div>
+
+              <div class="form-stack mt-12">
+                <input type="text" id="admVoiceName" class="liquid-input" placeholder="Ovoz nomi (masalan: Sardor — Suhbatdosh)" />
+                <div class="row-2">
+                  <select id="admVoiceGender" class="liquid-select">
+                    <option value="female">👩 Ayol</option>
+                    <option value="male">👨 Erkak</option>
+                  </select>
+                  <select id="admVoiceLang" class="liquid-select">
+                    <option value="uz">🇺🇿 O'zbek</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                    <option value="en">🇬🇧 English</option>
+                  </select>
+                </div>
+                <textarea id="admVoiceRefText" class="liquid-textarea sm-area" rows="2" placeholder="Audio namunada aytilgan aniq matn..."></textarea>
+                <input type="text" id="admVoiceDesc" class="liquid-input" placeholder="Qisqacha tavsif (ixtiyoriy)" />
+                <button class="liquid-primary-btn lens-press" id="admSaveVoiceBtn">💾 Ovozlar Bankiga Qo'shish</button>
+              </div>
+            </div>
+
+            <div class="glass-panel specular-rim">
+              <h3>Mavjud Ovozlar (Tahrirlash va O'chirish)</h3>
+              <div class="admin-voice-list mt-12" id="adminVoiceList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ADMIN SUBTAB 5: DATASETS, TRAINING & MODELS ==================== -->
+        <div class="admin-subtab" id="subtab-adm-training">
+          <div class="studio-grid mb-16">
+            <div class="glass-panel specular-rim">
+              <h3>Shaxsiy Dataset Yig'ish</h3>
+              <div class="form-stack mt-12">
+                <div class="row-2">
+                  <input type="text" id="dsManifestName" class="liquid-input" value="custom_sado_voices.csv" placeholder="Manifest (.csv)" />
+                  <input type="text" id="dsSpeakerName" class="liquid-input" value="diktor_1" placeholder="Diktor ID" />
+                </div>
+                <div class="recorder-box glass-inner">
+                  <div class="rec-header">
+                    <span class="rec-badge" id="dsRecStatus">Yozishga tayyor</span>
+                    <span class="rec-timer" id="dsRecTimer">00:00</span>
+                  </div>
+                  <canvas id="dsMicCanvas" class="mic-canvas" width="420" height="52"></canvas>
+                  <div class="rec-controls">
+                    <button class="glass-btn danger-soft" id="dsRecStartBtn">⏺️ Gapni yozish</button>
+                    <button class="glass-btn hidden" id="dsRecStopBtn">⏹️ To'xtatish</button>
+                    <label class="glass-btn file-label">
+                      📂 Audio yuklash
+                      <input type="file" id="dsFileInput" accept="audio/*" hidden />
+                    </label>
+                  </div>
+                  <div class="hidden mt-8" id="dsPreviewWrap">
+                    <audio id="dsPreviewAudio" controls class="mini-audio"></audio>
+                  </div>
+                </div>
+                <textarea id="dsSampleText" class="liquid-textarea sm-area" rows="2" placeholder="Ushbu yozuvda o'qilgan aniq matn..."></textarea>
+                <button class="liquid-primary-btn lens-press" id="dsAddSampleBtn">➕ Namuna Qo'shish</button>
+              </div>
+              <div class="section-sep"></div>
+              <div id="adminDatasetsList" class="datasets-list"></div>
+            </div>
+
+            <div class="glass-panel specular-rim">
+              <div class="card-top-bar">
+                <h3>Fine-Tuning & Modellar</h3>
+                <span class="status-pill" id="trainStatusBadge">idle</span>
+              </div>
+              <div class="form-stack mt-12">
+                <select id="trainManifestSelect" class="liquid-select"></select>
+                <select id="trainBaseCkptSelect" class="liquid-select"></select>
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Epochs</label>
+                    <input type="number" id="trainEpochs" value="15" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Learning Rate</label>
+                    <input type="text" id="trainLr" value="2e-5" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div class="field-wrap">
+                    <label>Batch Size</label>
+                    <input type="number" id="trainBatch" value="1" class="liquid-input" />
+                  </div>
+                  <div class="field-wrap">
+                    <label>Grad Accum</label>
+                    <input type="number" id="trainGradAccum" value="8" class="liquid-input" />
+                  </div>
+                </div>
+                <div class="row-2">
+                  <button class="liquid-primary-btn lens-press" id="startTrainBtn">🚀 O'qitishni Boshlash</button>
+                  <button class="glass-btn danger-soft" id="stopTrainBtn">⏹️ To'xtatish</button>
+                </div>
+              </div>
+              <pre class="log-terminal mt-12" id="trainLogBox">O'qitish jarayoni loglari shu yerda ko'rinadi...</pre>
+              <div class="section-sep"></div>
+              <h4 class="mb-8">Mavjud Neyron Checkpointlar</h4>
+              <div id="adminCheckpointsList" class="checkpoints-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: EDIT USER / EDIT VOICE / GOOGLE SETUP ==================== -->
+  <div class="modal-backdrop hidden" id="glassModalBackdrop">
+    <div class="modal-card glass-panel ios-glass specular-rim" id="glassModalCard">
+      <div class="card-top-bar">
+        <h3 id="glassModalTitle">Tahrirlash</h3>
+        <button type="button" class="icon-circle-btn sm" id="glassModalCloseBtn">✕</button>
+      </div>
+      <div id="glassModalBody" class="form-stack mt-12"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE FLOATING iOS LIQUID GLASS TAB BAR ==================== -->
+  <nav class="mobile-bottom-nav glass-panel ios-glass specular-rim hidden" id="mobileBottomNav" aria-label="Mobil tezkor navigatsiya">
+    <button type="button" class="mnav-btn active" data-view="studio">
+      <span class="mnav-ico">🎙️</span>
+      <span class="mnav-lbl">Studiya</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="voices">
+      <span class="mnav-ico">🎭</span>
+      <span class="mnav-lbl">Ovozlar</span>
+    </button>
+    <button type="button" class="mnav-btn" id="mobCloneTabBtn" data-view="clone">
+      <span class="mnav-ico">🧬</span>
+      <span class="mnav-lbl">Klonlash</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="history">
+      <span class="mnav-ico">🗂️</span>
+      <span class="mnav-lbl">Tarix</span>
+    </button>
+    <button type="button" class="mnav-btn admin-only hidden" data-view="admin">
+      <span class="mnav-ico">🛡️</span>
+      <span class="mnav-lbl">Admin</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PERSISTENT FLOATING LIQUID GLASS AUDIO DOCK ==================== -->
+  <div class="player-dock glass-panel ios-glass specular-rim hidden" id="playerDock">
+    <button class="play-circle-btn lens-press" id="dockPlayBtn">▶</button>
+    <div class="dock-meta">
+      <div class="dock-title" id="dockTitle">—</div>
+      <div class="dock-sub" id="dockSub">—</div>
+    </div>
+    <div class="dock-wave-wrap">
+      <canvas id="dockVisualizer" width="320" height="38"></canvas>
+      <input type="range" id="dockSeek" min="0" max="100" value="0" class="dock-seek" />
+    </div>
+    <div class="dock-time" id="dockTime">0:00 / 0:00</div>
+    <a class="glass-btn sm lens-press" id="dockDownloadBtn" download>⬇ WAV</a>
+    <button class="icon-circle-btn sm" id="dockCloseBtn" title="Yopish">✕</button>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Hidden Global Audio Element -->
+  <audio id="globalAudio" crossorigin="anonymous"></audio>
+
+  <script src="/static/app.js?v=6.0"></script>
+</body>
+</html>

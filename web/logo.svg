@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="sadoBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b2026" />
+      <stop offset="55%" stop-color="#101317" />
+      <stop offset="100%" stop-color="#090a0d" />
+    </linearGradient>
+    <linearGradient id="sadoRim" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52" />
+      <stop offset="38%" stop-color="#c8f542" stop-opacity="0.58" />
+      <stop offset="75%" stop-color="#f59e0b" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.16" />
+    </linearGradient>
+    <linearGradient id="sadoEcho" x1="28" y1="36" x2="100" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8ff66" />
+      <stop offset="60%" stop-color="#b6ee2e" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="sadoBars" x1="64" y1="36" x2="64" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="70%" stop-color="#eef5db" />
+      <stop offset="100%" stop-color="#c8f542" />
+    </linearGradient>
+    <radialGradient id="sadoGlow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#c8f542" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#c8f542" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Liquid Glass Squircle Base -->
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#sadoBg)" />
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#sadoGlow)" />
+  <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="31.25" stroke="url(#sadoRim)" stroke-width="1.5" />
+
+  <!-- Subtle Outer Resonance Ring -->
+  <circle cx="64" cy="66" r="40" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5" stroke-dasharray="3 5" />
+
+  <!-- Sado (Echo) Acoustic Canopy Arcs -->
+  <path d="M31 66C31 47.7746 45.7746 33 64 33C82.2254 33 97 47.7746 97 66" stroke="url(#sadoEcho)" stroke-width="5.5" stroke-linecap="round" />
+  <path d="M23 66C23 43.3563 41.3563 25 64 25C86.6437 25 105 43.3563 105 66" stroke="#c8f542" stroke-opacity="0.28" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- 5 Harmonic Voice Waveform Pillars -->
+  <line x1="44" y1="62" x2="44" y2="74" stroke="url(#sadoBars)" stroke-width="5.5" stroke-linecap="round" />
+  <line x1="54" y1="51" x2="54" y2="85" stroke="url(#sadoBars)" stroke-width="5.5" stroke-linecap="round" />
+  <line x1="64" y1="42" x2="64" y2="95" stroke="#c8f542" stroke-width="6" stroke-linecap="round" />
+  <line x1="74" y1="51" x2="74" y2="85" stroke="url(#sadoBars)" stroke-width="5.5" stroke-linecap="round" />
+  <line x1="84" y1="62" x2="84" y2="74" stroke="url(#sadoBars)" stroke-width="5.5" stroke-linecap="round" />
+</svg>

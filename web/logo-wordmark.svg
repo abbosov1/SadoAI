@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" width="420" height="112" fill="none">
+  <defs>
+    <linearGradient id="wmBg" x1="8" y1="8" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b2026" />
+      <stop offset="100%" stop-color="#0b0d10" />
+    </linearGradient>
+    <linearGradient id="wmRim" x1="8" y1="8" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="50%" stop-color="#c8f542" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.3" />
+    </linearGradient>
+    <linearGradient id="wmArc" x1="24" y1="30" x2="84" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8ff66" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem -->
+  <rect x="8" y="8" width="96" height="96" rx="26" fill="url(#wmBg)" stroke="url(#wmRim)" stroke-width="1.5" />
+  <path d="M28 58C28 42.536 40.536 30 56 30C71.464 30 84 42.536 84 58" stroke="url(#wmArc)" stroke-width="4.6" stroke-linecap="round" />
+  <line x1="39" y1="54" x2="39" y2="64" stroke="#f6f6f2" stroke-width="4.6" stroke-linecap="round" />
+  <line x1="47.5" y1="45" x2="47.5" y2="73" stroke="#f6f6f2" stroke-width="4.6" stroke-linecap="round" />
+  <line x1="56" y1="38" x2="56" y2="81" stroke="#c8f542" stroke-width="5" stroke-linecap="round" />
+  <line x1="64.5" y1="45" x2="64.5" y2="73" stroke="#f6f6f2" stroke-width="4.6" stroke-linecap="round" />
+  <line x1="73" y1="54" x2="73" y2="64" stroke="#f6f6f2" stroke-width="4.6" stroke-linecap="round" />
+
+  <!-- Wordmark -->
+  <text x="124" y="63" fill="#f6f6f2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" font-size="42" font-weight="800" letter-spacing="-1.2">SadoAI</text>
+  <rect x="280" y="40" width="68" height="24" rx="12" fill="#c8f542" />
+  <text x="314" y="56" text-anchor="middle" fill="#090c06" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.8">STUDIO</text>
+  <text x="126" y="86" fill="#a3a69e" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="14" font-weight="500">Executive Trilingual Neural Speech Platform · UZ · RU · EN</text>
+</svg>

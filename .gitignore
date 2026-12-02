@@ -1,0 +1,38 @@
+# Python & Virtual Environments
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Secrets & Environment Variables (NEVER commit!)
+.env
+.env.local
+.env.*.local
+
+# Runtime Database, Auth Secrets & Generated Outputs
+data/
+outputs/
+*.db
+*.sqlite
+*.sqlite3
+.auth_secret
+
+# Large Model Weights & Caches (Auto-downloaded from HuggingFace Hub)
+models/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+
+# Logs & OS Artifacts
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
