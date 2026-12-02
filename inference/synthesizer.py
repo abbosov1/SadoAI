@@ -139,7 +139,11 @@ class Text2SpeechEngine:
             torch.cuda.empty_cache()
 
         print(f"[SadoAI] Loading OmniVoice ({HF_OMNIVOICE_ID}) on {self.device}...")
-        dtype = torch.float16 if self.device == "cuda" else torch.float32
+        if self.device == "cuda":
+            torch.backends.cuda.preferred_blas_library("cublaslt")
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        else:
+            dtype = torch.float32
         self._omnivoice = OmniVoice.from_pretrained(
             HF_OMNIVOICE_ID,
             device_map=self.device,
@@ -527,6 +531,8 @@ class Text2SpeechEngine:
                 ref_audio=str(ref_audio_path),
                 ref_text=ref_text,
             )
+            if self.device == "cuda":
+                torch.cuda.empty_cache()
             print(f"[Synthesize:OmniVoice] Lang: {detected_lang} | Speaker: {speaker_name} | Steps: {steps} | Chunks: {total_chunks}")
             for idx, chunk in enumerate(chunks):
                 _check_cancel()
