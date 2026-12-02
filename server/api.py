@@ -93,6 +93,7 @@ _model_error: str = ""
 _jobs_lock = threading.Lock()
 _synth_exec_lock = threading.Lock()
 _jobs: Dict[str, dict] = {}
+_job_cancel_events: Dict[str, threading.Event] = {}
 
 _train_lock = threading.Lock()
 _train_proc: Optional[subprocess.Popen] = None
@@ -411,13 +412,26 @@ def get_voice_sample(voice_id: str):
 
 
 def _run_synthesis_job(job_id: str, payload: dict):
+    cancel_ev = _job_cancel_events.get(job_id)
+
+    def _on_progress(chunk_idx: int, total_chunks: int, stage: str):
+        with _jobs_lock:
+            if job_id in _jobs:
+                _jobs[job_id]["stage"] = stage
+                _jobs[job_id]["chunk_idx"] = chunk_idx
+                _jobs[job_id]["total_chunks"] = total_chunks
+
     with _jobs_lock:
-        _jobs[job_id]["status"] = "running"
-        _jobs[job_id]["started_at"] = time.time()
+        _jobs[job_id]["status"] = "queued"
+        _jobs[job_id]["stage"] = "Navbatda kutilmoqda..."
     try:
         with _synth_exec_lock:
+            if cancel_ev is not None and cancel_ev.is_set():
+                raise RuntimeError("Sintez bekor qilindi")
             with _jobs_lock:
+                _jobs[job_id]["status"] = "running"
                 _jobs[job_id]["started_at"] = time.time()
+                _jobs[job_id]["stage"] = "Model tayyorlanmoqda..."
             eng = get_engine()
             t0 = time.perf_counter()
             wav, sr, out_path = eng.synthesize(
@@ -429,6 +443,8 @@ def _run_synthesis_job(job_id: str, payload: dict):
                 speed=float(payload.get("speed", DEFAULT_SPEED)),
                 nfe_step=int(payload.get("nfe_step", DEFAULT_NFE_STEP)),
                 seed=payload.get("seed", 42),
+                progress_callback=_on_progress,
+                cancel_event=cancel_ev,
             )
             elapsed = round(time.perf_counter() - t0, 2)
             dur = round(len(wav) / sr, 2)
@@ -437,6 +453,7 @@ def _run_synthesis_job(job_id: str, payload: dict):
         with _jobs_lock:
             _jobs[job_id].update({
                 "status": "done",
+                "stage": "Tayyor!",
                 "finished_at": time.time(),
                 "elapsed_sec": elapsed,
                 "duration_sec": dur,
@@ -468,6 +485,17 @@ def _run_synthesis_job(job_id: str, payload: dict):
                 "finished_at": time.time(),
                 "error": str(exc),
             })
+    finally:
+        _job_cancel_events.pop(job_id, None)
+
+
+def _cancel_older_user_jobs(user_id: int):
+    with _jobs_lock:
+        for old_id, job in _jobs.items():
+            if job.get("user_id") == user_id and job.get("status") in ("queued", "running"):
+                ev = _job_cancel_events.get(old_id)
+                if ev is not None:
+                    ev.set()
 
 
 @app.post("/api/synthesize")
@@ -482,12 +510,15 @@ def start_synthesize(req: SynthesizeRequest, user: dict = Depends(get_current_us
             detail=f"Matn uzunligi ruxsat etilgan maksimal {max_chars} belgidan oshdi",
         )
 
+    _cancel_older_user_jobs(user["id"])
     job_id = uuid.uuid4().hex[:12]
+    _job_cancel_events[job_id] = threading.Event()
     with _jobs_lock:
         _jobs[job_id] = {
             "job_id": job_id,
             "type": "tts",
             "status": "queued",
+            "stage": "Navbatga qo'yildi...",
             "created_at": time.time(),
             "voice_id": req.voice_id,
             "text": req.text,
@@ -553,15 +584,19 @@ async def start_clone(
             )
         )
 
+    _cancel_older_user_jobs(user["id"])
     job_id = uuid.uuid4().hex[:12]
+    _job_cancel_events[job_id] = threading.Event()
     with _jobs_lock:
         _jobs[job_id] = {
             "job_id": job_id,
             "type": "clone",
             "status": "queued",
+            "stage": "Navbatga qo'yildi...",
             "created_at": time.time(),
             "voice_id": "custom_clone",
             "text": target_text,
+            "user_id": user["id"],
         }
     threading.Thread(
         target=_run_synthesis_job,

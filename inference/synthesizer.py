@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Callable, Optional, Tuple, Union
 
 # Add project root to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -259,7 +259,7 @@ class Text2SpeechEngine:
             self._active_cuda_backend = "custom_f5"
 
     # ---------------------- Text & Audio Helpers ---------------------- #
-    def _split_into_sentences(self, text: str, max_chars: int = 140) -> list[str]:
+    def _split_into_sentences(self, text: str, max_chars: int = 210) -> list[str]:
         """Splits long paragraphs into natural sentence/clause chunks."""
         text = text.strip()
         if not text:
@@ -342,6 +342,8 @@ class Text2SpeechEngine:
         nfe_step: int = DEFAULT_NFE_STEP,
         output_file: Optional[Union[str, Path]] = None,
         seed: Optional[int] = 42,
+        progress_callback: Optional[Callable[[int, int, str], None]] = None,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[np.ndarray, int, Path]:
         """Synthesizes natural human speech across Uzbek, Russian, and English."""
         with self._synth_lock:
@@ -355,6 +357,8 @@ class Text2SpeechEngine:
                 nfe_step=nfe_step,
                 output_file=output_file,
                 seed=seed,
+                progress_callback=progress_callback,
+                cancel_event=cancel_event,
             )
 
     def _synthesize_locked(
@@ -368,7 +372,21 @@ class Text2SpeechEngine:
         nfe_step: int = DEFAULT_NFE_STEP,
         output_file: Optional[Union[str, Path]] = None,
         seed: Optional[int] = 42,
+        progress_callback: Optional[Callable[[int, int, str], None]] = None,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[np.ndarray, int, Path]:
+        def _report(idx: int, total: int, msg: str):
+            if progress_callback:
+                try:
+                    progress_callback(idx, total, msg)
+                except Exception:
+                    pass
+
+        def _check_cancel():
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Sintez bekor qilindi")
+
+        _check_cancel()
         # 1. Resolve voice profile
         self.voice_manager.load_registry()
         if custom_ref_audio and custom_ref_text:
@@ -391,14 +409,18 @@ class Text2SpeechEngine:
         # 2. Normalize text & detect language
         norm_text, detected_lang = normalize_text(text, lang=lang)
         chunks = self._split_into_sentences(norm_text)
+        total_chunks = len(chunks)
         generated_wavs = []
         out_sr = SAMPLE_RATE
 
         # 3. Route to specialist neural TTS engine
         if self.custom_model_path is not None:
+            _report(0, total_chunks, "Maxsus model yuklanmoqda...")
             self._ensure_custom_f5_loaded()
             self._activate_backend("custom_f5")
             for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"Bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
                 wav, out_sr, _ = self._f5_custom.infer(
                     ref_file=str(ref_audio_path),
                     ref_text=ref_text,
@@ -412,16 +434,26 @@ class Text2SpeechEngine:
                 generated_wavs.append(self._polish_audio(wav, out_sr))
 
         elif detected_lang == "uz":
+            _report(0, total_chunks, "O'zbek neyron modeli yuklanmoqda...")
             self._ensure_chatterbox_uz_loaded()
             self._activate_backend("uz_chatterbox")
             out_sr = self._chatterbox_uz.sr
-            print(f"[Synthesize:Chatterbox-UZ] Speaker: {speaker_name} | Text: {norm_text[:60]}...")
+            print(f"[Synthesize:Chatterbox-UZ] Speaker: {speaker_name} | Chunks: {total_chunks} | Text: {norm_text[:60]}...")
+            # Prepare speaker voice conditionals ONCE instead of re-encoding every chunk
+            if hasattr(self._chatterbox_uz, "prepare_conditionals"):
+                self._chatterbox_uz.prepare_conditionals(str(ref_audio_path), exaggeration=0.45)
+                prompt_for_loop = None
+            else:
+                prompt_for_loop = str(ref_audio_path)
+
             for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"Bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
                 self._set_seed((seed + idx) if seed is not None else None)
                 with torch.no_grad():
                     wav_t = self._chatterbox_uz.generate(
                         text=chunk,
-                        audio_prompt_path=str(ref_audio_path),
+                        audio_prompt_path=prompt_for_loop,
                         exaggeration=0.45,
                         cfg_weight=0.45,
                         repetition_penalty=2.0,
@@ -435,16 +467,21 @@ class Text2SpeechEngine:
                 if abs(speed - 1.0) > 0.03:
                     wav_np = librosa.effects.time_stretch(wav_np, rate=float(speed))
                 generated_wavs.append(wav_np)
+                if self.device == "cuda":
+                    torch.cuda.empty_cache()
 
         elif detected_lang == "ru":
+            _report(0, total_chunks, "Rus tili F5-TTS modeli yuklanmoqda...")
             # Russian ('ru') -> Misha24-10/F5-TTS_RUSSIAN + RUAccent
             self._ensure_f5_ru_loaded()
             self._activate_backend("ru_f5")
             self._ensure_ru_accent_loaded()
 
             use_ref_text = self._ru_accent.process_all(ref_text) if detect_language(ref_text) == "ru" else ref_text
-            print(f"[Synthesize:F5-TTS-RU] Speaker: {speaker_name} | Text: {norm_text[:60]}...")
+            print(f"[Synthesize:F5-TTS-RU] Speaker: {speaker_name} | Chunks: {total_chunks} | Text: {norm_text[:60]}...")
             for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"Bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
                 gen_chunk = self._ru_accent.process_all(chunk)
                 wav, out_sr, _ = self._f5_ru.infer(
                     ref_file=str(ref_audio_path),
@@ -459,11 +496,14 @@ class Text2SpeechEngine:
                 generated_wavs.append(self._polish_audio(wav, out_sr))
 
         else:
+            _report(0, total_chunks, "Ingliz tili F5-TTS modeli yuklanmoqda...")
             # English ('en') -> Official SWivid/F5-TTS (100k hrs native English)
             self._ensure_f5_en_loaded()
             self._activate_backend("en_f5")
-            print(f"[Synthesize:F5-TTS-EN] Speaker: {speaker_name} | Text: {norm_text[:60]}...")
+            print(f"[Synthesize:F5-TTS-EN] Speaker: {speaker_name} | Chunks: {total_chunks} | Text: {norm_text[:60]}...")
             for idx, chunk in enumerate(chunks):
+                _check_cancel()
+                _report(idx + 1, total_chunks, f"Bo'lak {idx + 1}/{total_chunks} sintez qilinmoqda...")
                 wav, out_sr, _ = self._f5_en.infer(
                     ref_file=str(ref_audio_path),
                     ref_text=ref_text,
@@ -475,6 +515,9 @@ class Text2SpeechEngine:
                     seed=(seed + idx) if seed is not None else -1,
                 )
                 generated_wavs.append(self._polish_audio(wav, out_sr))
+
+        _check_cancel()
+        _report(total_chunks, total_chunks, "Audio fayl birlashtirilmoqda...")
 
         # 4. Concatenate sentence chunks with natural breathing pause
         silence_pause = np.zeros(int(out_sr * 0.22), dtype=np.float32)

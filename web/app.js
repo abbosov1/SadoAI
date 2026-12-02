@@ -1188,9 +1188,8 @@ async function runSynthesis() {
     if (!res.ok) throw new Error(data.detail || "Sintez boshlanmadi");
 
     const result = await pollJob(data.job_id, (job) => {
-      if (job.status === "running") {
-        el("studioProgressText").textContent = `Neyron model nutq yaratmoqda (${job.elapsed_sec || 0}s)...`;
-      }
+      const stage = job.stage || (job.status === "queued" ? "Navbatda kutilmoqda..." : "Neyron model nutq yaratmoqda...");
+      el("studioProgressText").textContent = `${stage} (${job.elapsed_sec || 0}s)`;
     });
 
     const v = state.voices.find((x) => x.id === voice_id);
