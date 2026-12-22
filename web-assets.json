@@ -4,8 +4,10 @@
   "page": "",
   "files": [
     "README.md",
+    "assist.js",
     "design.css",
     "en.wav",
+    "finish.css",
     "index.html",
     "kokoro-license.txt",
     "kokoro.web.js",
