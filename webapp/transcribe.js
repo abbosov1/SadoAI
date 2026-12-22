@@ -27,6 +27,42 @@ async function pipeline(task,model,revision){
  env.backends.onnx.wasm.wasmPaths=new URL('./',location.href).href
  return pipeline(task,model,{revision,dtype:'q8',device:'wasm',progress_callback:x=>{if(x.status==='progress'&&Number.isFinite(x.progress))msg('Model yuklanmoqda · '+x.file.split('/').at(-1)+' · '+Math.round(x.progress)+'%')}})
 }
+function audible(arr){
+ for(const x of arr)if(Math.abs(x)>.003)return true
+ return false
+}
+
+let worker
+function uzTranscribe(arr){
+ worker??=new Worker(new URL('./uz-asr.js',import.meta.url),{type:'module'})
+ return new Promise((resolve,reject)=>{
+  const stop=el('stopUz')
+  const fail=reason=>{
+   worker?.terminate();worker=null
+   reject(new Error(reason))
+  }
+  stop.hidden=false;stop.onclick=()=>fail('Tanib olish bekor qilindi.')
+  worker.onerror=e=>fail(e.message||'Whisper ishga tushmadi.')
+  worker.onmessage=({data})=>{
+   if(data.progress)msg(data.progress)
+   else if(data.error)fail(data.error)
+   else resolve(data.result)
+  }
+  worker.postMessage(arr,[arr.buffer])
+ }).finally(()=>{el('stopUz').hidden=true;el('stopUz').onclick=null})
+}
+async function recognize(arr,lang){
+ if(!audible(arr))throw Error('Ovoz eshitilmadi.')
+ if(lang==='uz')return uzTranscribe(arr)
+ speech??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny','5332fcc35e32a33b86612b9a57a89be7906102b1')
+ msg('Nutq tanilmoqda…')
+ const margin=12000,padded=new Float32Array(arr.length+2*margin)
+ padded.set(arr,margin)
+ const result=await speech(padded,{language:lang,task:'transcribe',return_timestamps:true,chunk_length_s:28,stride_length_s:4,no_repeat_ngram_size:4,max_new_tokens:Math.min(200,Math.max(52,Math.ceil(arr.length/2000)+10))})
+ for(const chunk of result.chunks||[])chunk.timestamp=chunk.timestamp.map(t=>t==null?t:Math.max(0,t-margin/16000))
+ return result
+}
+
 function lock(v){for(const id of ['mic','clip','transcribe','translate','audioLang','to'])el(id).disabled=v}
 el('transcribe').onclick=async()=>{
  if(rec?.state==='recording')return msg('Avval mikrofonni to‘xtating.')
@@ -43,16 +79,14 @@ el('transcribe').onclick=async()=>{
   const arr=new Float32Array(buf.length)
   for(let c=0;c<buf.numberOfChannels;c++){const a=buf.getChannelData(c);for(let i=0;i<a.length;i++)arr[i]+=a[i]/buf.numberOfChannels}
   msg('Whisper yuklanmoqda…')
-  speech??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny','5332fcc35e32a33b86612b9a57a89be7906102b1')
-  msg('Nutq tanilmoqda…')
-  const result=await speech(arr,{language:lang,task:'transcribe',return_timestamps:true,chunk_length_s:28,stride_length_s:4})
+  const result=await recognize(arr,lang)
   const chunks=result.chunks?.length?result.chunks:[{timestamp:[0,buf.duration],text:result.text}]
   el('script').value=result.text.trim();el('translated').value=''
   if(!result.text.trim())throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=chunks.map(({timestamp:[a,b],text},i)=>[i+1,stamp(Math.min(a??0,buf.duration))+' --> '+stamp(Math.min(b??buf.duration,buf.duration)),text.trim()].join('\n')).join('\n\n')
   el('subtitles').hidden=false;el('subtitles').onclick=()=>save('sado.srt',srt+'\n')
   msg('Tayyor. Ismlar, sonlar va vaqtni tekshiring. SRT asl transkripsiyadan tuzildi.')
- }catch(e){msg('Audio yoki Whisper ochilmadi. '+e.message.slice(0,140))}finally{lock(false)}
+ }catch(e){msg(e.message.slice(0,160))}finally{lock(false)}
 }
 el('translate').onclick=async()=>{
  const text=el('script').value.trim(),src_lang={uz:'uzn_Latn',en:'eng_Latn',ru:'rus_Cyrl'}[el('audioLang').value],tgt_lang=el('to').value

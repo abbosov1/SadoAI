@@ -13,8 +13,8 @@
 <div id="out"></div></section>
 <section id="asr"><h2>Nutqni matnga aylantirish</h2>
 <div class="grid"><label>Asl til<select style="display:block;width:100%" id="audioLang"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>Audio yoki video<input id="clip" type="file" accept="audio/*,video/mp4,video/webm"></label></div>
-<small>180 soniya, 40 MB gacha. Faylsiz tanlangan til namunasi ishlatiladi. Whisper tiny dastlab taxminan 65 MB yuklaydi. O‘zbekcha aniqlik cheklangan. Audio brauzerda qoladi.</small>
-<audio hidden controls id="listen"></audio><div class="chips"><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="subtitles">SRT ↓</button></div>
+<small>180 soniya, 40 MB gacha. Faylsiz tanlangan til namunasi ishlatiladi. Birinchi yuklashda o‘zbekcha Whisper Small taxminan 288 MB, inglizcha va ruscha Whisper Tiny 65 MB oladi. O‘zbekcha tanish sekin ishlashi mumkin. Avval qisqa audio bilan sinang. Ismlar va taxminiy vaqtlarni tekshiring. Audio brauzerda qoladi.</small>
+<audio hidden controls id="listen"></audio><div class="chips"><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="stopUz">Bekor qilish</button><button hidden id="subtitles">SRT ↓</button></div>
 <label for="script">Asl matn · tahrirlash mumkin</label><textarea rows="4" id="script" placeholder="Audio tanlang yoki tarjima uchun matn kiriting"></textarea>
 <div id="progress" role="status"></div><h2 id="translateText">Tarjima</h2>
 <div class="line"><select aria-label="Tarjima tili" id="to"><option value="eng_Latn">English</option><option value="uzn_Latn">O‘zbekcha</option><option value="rus_Cyrl">Русский</option></select><button id="translate">Tarjima qilish →</button></div>
