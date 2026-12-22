@@ -1,0 +1,74 @@
+import {save} from './tools.js'
+const el=id=>document.getElementById(id),msg=v=>el('progress').textContent=v
+let speech,translation,file,rec,stopId,src
+const pad=i=>String(i).padStart(2,'0'),stamp=t=>new Date(Math.max(0,Math.round(t*1000))).toISOString().slice(11,23).replace('.',',')
+function select(f){
+ file=f
+ if(src)URL.revokeObjectURL(src)
+ el('listen').src=src=URL.createObjectURL(f);el('listen').hidden=false;el('subtitles').hidden=true
+ el('script').value='';el('translated').value='';msg('Audio tayyor.')
+}
+el('clip').onchange=e=>{let f=e.target.files[0];if(f)select(f)}
+el('mic').onclick=async()=>{
+ if(rec?.state==='recording'){rec.stop();return}
+ let stream
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true})
+  rec=new MediaRecorder(stream);const chunks=[]
+  rec.ondataavailable=e=>chunks.push(e.data)
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(stopId);el('mic').textContent='Mikrofon';select(new Blob(chunks,{type:rec.mimeType}))}
+  rec.start();el('mic').textContent='To‘xtatish';stopId=setTimeout(()=>{if(rec?.state==='recording')rec.stop()},30000);msg('Yozilmoqda · 30 soniyagacha')
+ }catch{stream?.getTracks().forEach(t=>t.stop());msg('Mikrofonga ruxsat berilmadi. Fayl tanlashingiz mumkin.')}
+}
+window.addEventListener('pagehide',()=>{if(rec?.state==='recording')rec.stop()})
+async function pipeline(task,model,revision){
+ const {env,pipeline}=await import('./transformers.min.js')
+ env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1
+ env.backends.onnx.wasm.wasmPaths=new URL('./',location.href).href
+ return pipeline(task,model,{revision,dtype:'q8',device:'wasm',progress_callback:x=>{if(x.status==='progress'&&Number.isFinite(x.progress))msg('Model yuklanmoqda · '+x.file.split('/').at(-1)+' · '+Math.round(x.progress)+'%')}})
+}
+function lock(v){for(const id of ['mic','clip','transcribe','translate','audioLang','to'])el(id).disabled=v}
+el('transcribe').onclick=async()=>{
+ if(rec?.state==='recording')return msg('Avval mikrofonni to‘xtating.')
+ lock(true);el('subtitles').hidden=true
+ try{
+  const lang=el('audioLang').value
+  const data=file||await (await fetch(lang+'.wav')).blob()
+  if(data.size>40*1024*1024)throw Error('40 MB gacha fayl tanlang')
+  msg('Audio ochilmoqda…')
+  const ctx=new AudioContext({sampleRate:16000})
+  let buf
+  try{buf=await ctx.decodeAudioData(await data.arrayBuffer())}finally{await ctx.close()}
+  if(buf.duration>180)throw Error('180 soniyagacha audio tanlang.')
+  const arr=new Float32Array(buf.length)
+  for(let c=0;c<buf.numberOfChannels;c++){const a=buf.getChannelData(c);for(let i=0;i<a.length;i++)arr[i]+=a[i]/buf.numberOfChannels}
+  msg('Whisper yuklanmoqda…')
+  speech??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny','5332fcc35e32a33b86612b9a57a89be7906102b1')
+  msg('Nutq tanilmoqda…')
+  const result=await speech(arr,{language:lang,task:'transcribe',return_timestamps:true,chunk_length_s:28,stride_length_s:4})
+  const chunks=result.chunks?.length?result.chunks:[{timestamp:[0,buf.duration],text:result.text}]
+  el('script').value=result.text.trim();el('translated').value=''
+  if(!result.text.trim())throw Error('Nutq topilmadi. Yozuvni tekshiring.')
+  const srt=chunks.map(({timestamp:[a,b],text},i)=>[i+1,stamp(Math.min(a??0,buf.duration))+' --> '+stamp(Math.min(b??buf.duration,buf.duration)),text.trim()].join('\n')).join('\n\n')
+  el('subtitles').hidden=false;el('subtitles').onclick=()=>save('sado.srt',srt+'\n')
+  msg('Tayyor. Ismlar, sonlar va vaqtni tekshiring. SRT asl transkripsiyadan tuzildi.')
+ }catch(e){msg('Audio yoki Whisper ochilmadi. '+e.message.slice(0,140))}finally{lock(false)}
+}
+el('translate').onclick=async()=>{
+ const text=el('script').value.trim(),src_lang={uz:'uzn_Latn',en:'eng_Latn',ru:'rus_Cyrl'}[el('audioLang').value],tgt_lang=el('to').value
+ if(!text)return msg('Transkripsiya oling yoki matn kiriting.')
+ if(src_lang===tgt_lang)return msg('Tarjima uchun boshqa til tanlang.')
+ if(text.length>1200)return msg('Tarjima uchun 1 200 belgigacha matn tanlang.')
+ lock(true);msg('NLLB tayyorlanmoqda…')
+ try{
+  translation??=await pipeline('translation','Xenova/nllb-200-distilled-600M','261c31d1a5732c67cdd16d80e8d6088507c7ccea')
+  const sentences=text.match(/[\s\S]{1,240}(?:[.!?]|\s|$)|[\s\S]{1,240}/g),out=[]
+  for(const s of sentences){
+   msg('Tarjima · '+(out.length+1)+' / '+sentences.length)
+   const v=await translation(s,{src_lang,tgt_lang,max_new_tokens:160})
+   out.push(v[0].translation_text)
+  }
+  el('translated').value=out.join(' ');msg('Tarjima tayyor. Asl matn bilan tekshiring.')
+ }catch(e){msg('Tarjima modeli ochilmadi. Lokal ML Studio orqali ham tarjima qilish mumkin. '+e.message.slice(0,100))}finally{lock(false)}
+}
+el('textfile').onclick=()=>save('sado.txt',el('script').value+'\n\n'+el('translated').value)

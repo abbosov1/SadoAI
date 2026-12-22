@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SadoAI · Abbosov</title><link rel="stylesheet" href="design.css"></head>
+<body><main><header><a href="https://abbosov-ml-portfolio.static.hf.space/lab.html#speech" target="_blank" rel="noopener">← ML Studio</a><span>LOCAL INFERENCE &nbsp; • &nbsp; UZ</span></header>
+<h1>SadoAI</h1><p>O‘zbekcha, ruscha yoki inglizcha matnni ovozga aylantiring va WAV faylini yuklab oling.</p>
+<div class="chips"><a href="#tts">Ovoz yaratish</a><a href="#asr">Transkripsiya va SRT</a><a href="#translateText">Tarjima</a></div><section id="tts"><h2>Matndan ovoz yaratish</h2>
+<div class="grid">
+<div><label for="lang">Til</label><select id="lang" style="width:100%"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
+<div><label for="voice">Ovoz va sintez usuli</label><select id="voice" style="width:100%"></select></div>
+</div>
+<label for="text">Matn · 220 belgigacha</label><textarea maxlength="220" id="text" rows="3">Assalomu alaykum! Bugun Toshkentda havo ochiq.</textarea>
+<div class="line"><label for="speed">Tezlik <select id="speed"><option>0.85</option><option selected>1.0</option><option>1.15</option></select></label><button id="go">Ovoz yaratish →</button></div>
+<small id="hint"></small><div id="status" role="status"></div>
+<div id="out"></div></section>
+<section id="asr"><h2>Nutqni matnga aylantirish</h2>
+<div class="grid"><label>Asl til<select style="display:block;width:100%" id="audioLang"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>Audio yoki video<input id="clip" type="file" accept="audio/*,video/mp4,video/webm"></label></div>
+<small>180 soniya, 40 MB gacha. Faylsiz tanlangan til namunasi ishlatiladi. Whisper tiny dastlab taxminan 65 MB yuklaydi. O‘zbekcha aniqlik cheklangan. Audio brauzerda qoladi.</small>
+<audio hidden controls id="listen"></audio><div class="chips"><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="subtitles">SRT ↓</button></div>
+<label for="script">Asl matn · tahrirlash mumkin</label><textarea rows="4" id="script" placeholder="Audio tanlang yoki tarjima uchun matn kiriting"></textarea>
+<div id="progress" role="status"></div><h2 id="translateText">Tarjima</h2>
+<div class="line"><select aria-label="Tarjima tili" id="to"><option value="eng_Latn">English</option><option value="uzn_Latn">O‘zbekcha</option><option value="rus_Cyrl">Русский</option></select><button id="translate">Tarjima qilish →</button></div>
+<small>NLLB-200 · tajriba uchun, CC BY-NC 4.0. Birinchi yuklash 600 MB dan ortiq. Kompyuter tavsiya etiladi. Asl tilni yuqorida tanlang.</small>
+<textarea aria-label="Tarjima" id="translated" rows="3" readonly></textarea><button id="textfile">Matnni saqlash · TXT ↓</button></section>
+<script type="module" src="transcribe.js"></script><h2>Ovoz namunalari</h2><div class="grid" id="samples"></div>
+<p><small>Yuqoridagi namunalar SadoAI lokal serverida yaratilgan. Jonli sintez sizning brauzeringizda bajariladi. Matn serverga yuborilmaydi. Ruscha MMS modeli faqat notijoriy foydalanish uchun (CC BY-NC 4.0).</small></p>
+<footer><span><a href="https://github.com/abbosov1/SadoAI">GitHub</a> · <a href="https://huggingface.co/ali10x/ovoz-tts-v1">OvozAI</a> · <a href="https://huggingface.co/Xenova/mms-tts-rus">Meta MMS / Xenova</a> · <a href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX">Kokoro</a></span><a href="https://abbosovm.uz/">abbosovm.uz ↗</a></footer></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
+const samples=[
+ ['uz','O‘zbekcha','Chatterbox','Toshkentdan Samarqandga soat 8 da jo‘naymiz.'],
+ ['ru','Русский','F5','Поезд в Самарканд отправляется в восемь часов.'],
+ ['en','English','Kokoro',"The train to Samarkand leaves at eight o'clock."]];
+for(const [lang,label,engine,text] of samples){
+ const card=node('article',''),audio=document.createElement('audio'),a=node('a','WAV ↓');
+ audio.src=lang+'.wav';audio.controls=true;audio.preload='metadata';a.href=audio.src;a.download=lang+'.wav';
+ card.append(node('small',engine+' / 24 kHz'),node('h2',label),node('p',text),audio,a);
+ $('samples').append(card);
+}
+const voices={uz:[['uz','OvozAI · Ovoz v1']],ru:[['ru','Meta · MMS Russian']],en:[['af_heart','Kokoro · Heart'],['am_michael','Kokoro · Michael'],['bf_emma','Kokoro · Emma']]};
+const examples={uz:$('text').value,ru:'Добро пожаловать в Самарканд!',en:'Welcome to Samarkand!'};
+const hints={uz:'Lotin yoki kirill yozuvida kiriting. Birinchi yuklash taxminan 34 MB.',ru:'Введите текст на русском языке. Первая загрузка около 51 МБ.',en:'Enter English text. First download is about 100 MB.'};
+let tts,url,worker,workerLang,currentLang='uz';
+function clearResult(){
+ if(url){URL.revokeObjectURL(url);url=null}
+ $('out').replaceChildren();$('status').textContent='';
+}
+function language(){
+ const lang=$('lang').value;
+ examples[currentLang]=$('text').value;
+ currentLang=lang;
+ $('text').value=examples[lang];
+ $('voice').replaceChildren(...voices[lang].map(([id,label])=>new Option(label,id)));
+ $('hint').textContent=hints[lang];
+ if(workerLang!==lang){worker?.terminate();worker=null}
+ clearResult();
+}
+$('lang').onchange=language;
+for(const field of ['text','speed','voice'])$(field).oninput=clearResult;
+language();
+const progress=()=>{$('status').textContent='Ovoz yaratilmoqda…'};
+function neural(lang,text,speed){
+ return new Promise((resolve,reject)=>{
+  if(!worker){worker=new Worker('./voice/speech.mjs',{type:'module'});workerLang=lang}
+  const failed=reason=>{clearTimeout(timer);worker.terminate();worker=null;reject(Error(reason))};
+  const timer=setTimeout(()=>failed('Time limit'),210000);
+  worker.onmessage=({data})=>{
+   if(data.progress){progress();return}
+   if(data.error){failed(data.error);return}
+   clearTimeout(timer);resolve(new Blob([data.audio],{type:'audio/wav'}));
+  };
+  worker.onerror=e=>failed(e.message);
+  worker.postMessage({lang,text,speed});
+ });
+}
+$('go').onclick=async()=>{
+ const text=$('text').value.trim(),voice=$('voice').value,speed=Number($('speed').value),lang=$('lang').value;
+ clearResult();
+ if(!text){$('status').textContent='Matn kiriting.';return}
+ if(lang==='ru'&&!/[а-яё0-9]/i.test(text)){$('status').textContent='Введите текст кириллицей.';return}
+ if(lang==='en'&&!/[a-z0-9]/i.test(text)){$('status').textContent='Enter text in English.';return}
+ const controls=document.querySelectorAll('section select,section textarea,section button');
+ controls.forEach(el=>el.disabled=true);
+ try{
+  $('status').textContent='Model tayyorlanmoqda… '+hints[lang];
+  let blob;
+  if(lang==='en'){
+   const {KokoroTTS}=await import('./kokoro.web.js');
+   tts??=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'});
+   progress();
+   blob=(await tts.generate(text,{voice,speed})).toBlob();
+  }else blob=await neural(lang,text,speed);
+  url=URL.createObjectURL(blob);
+  const player=document.createElement('audio'),a=node('a','WAV faylini yuklab olish ↓');
+  player.controls=true;player.src=url;a.href=url;a.download='sadoai-'+lang+'.wav';
+  $('out').append(player,a);$('status').textContent='Audio tayyor.';
+ }catch(e){console.warn(e);$('status').textContent=e.message==='length'?'Matnni qisqaroq jumlalarga ajrating.':'Sintez tugamadi. Internetni tekshirib, qayta urinib ko‘ring.'}
+ finally{controls.forEach(el=>el.disabled=false)}
+}
+</script></body></html>

@@ -1,0 +1,59 @@
+{
+  "name": "SadoAI",
+  "port": 8913,
+  "page": "",
+  "files": [
+    "README.md",
+    "design.css",
+    "en.wav",
+    "index.html",
+    "kokoro-license.txt",
+    "kokoro.web.js",
+    "ort-wasm-simd-threaded.jsep.mjs",
+    "ort-wasm-simd-threaded.jsep.wasm",
+    "ru.wav",
+    "tools.js",
+    "transcribe.js",
+    "transformers-license.txt",
+    "transformers.min.js",
+    "uz.wav",
+    "voice/Ovoz-LICENSE.txt",
+    "voice/ort-license.txt",
+    "voice/ort-wasm-simd-threaded.mjs",
+    "voice/ort-wasm-simd-threaded.wasm",
+    "voice/ort.wasm.min.mjs",
+    "voice/speech.mjs",
+    "voice/uz-frontend.mjs",
+    "voice/vocab.json"
+  ],
+  "assets": {
+    "en.wav": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/en.wav",
+      "sha256": "d2280a037336a7e731af21e46927d72d95d081865c0bb8cee2f4c91877898de3"
+    },
+    "kokoro.web.js": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/kokoro.web.js",
+      "sha256": "6067712fe4c43cdb36c762f860a5ab8d96ea1d9c8882466438eb9f3d0d20be8f"
+    },
+    "ort-wasm-simd-threaded.jsep.wasm": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/ort-wasm-simd-threaded.jsep.wasm",
+      "sha256": "c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39"
+    },
+    "ru.wav": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/ru.wav",
+      "sha256": "6fecf85c8c93dde1d3df74319bb406b32a1717ab25daecf2615e8462f2da8082"
+    },
+    "transformers.min.js": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/transformers.min.js",
+      "sha256": "aa5002b70e789798da263f5f99c62bd3e8fcd0c119258a493c40c180648365fa"
+    },
+    "uz.wav": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/uz.wav",
+      "sha256": "184fdd4e26fc51d154b3f82656dd84979c9223c2093bca31649d93db4d3d35c2"
+    },
+    "voice/ort-wasm-simd-threaded.wasm": {
+      "url": "https://huggingface.co/spaces/abbosov/sadoai/resolve/main/voice/ort-wasm-simd-threaded.wasm",
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    }
+  }
+}
