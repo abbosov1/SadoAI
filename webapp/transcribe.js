@@ -1,11 +1,50 @@
 import {save} from './tools.js'
 const el=id=>document.getElementById(id),msg=v=>el('progress').textContent=v
 let speech,translation,file,rec,stopId,src
+
+// Levenshtein distance with two rows and an explicit browser workload limit.
+function qualityPanel(){
+ const editor=document.getElementById('script')
+ const group=document.createElement('details')
+ group.id='quality'
+ group.innerHTML=`<summary>Aniqlikni tekshirish · WER</summary>
+ <p>To‘g‘ri matnni kiriting. Tahrirdan oldingi natija bilan tekshiring. Kichik qiymat yaxshiroq.</p>
+ <label>To‘g‘ri matn<textarea id="gold" maxlength="2200" rows="3"></textarea></label>
+ <label><input type="checkbox" id="normalize" checked> Katta-kichik harf, tinish belgilari va ortiqcha bo‘shliqlarni tenglashtirish</label>
+ <div class="hintRow"><button type="button" class="compact" id="qualityRun">Xatoni hisoblash</button><button type="button" class="compact" id="qualityClear">Tozalash</button></div>
+ <output id="qualityScore" aria-live="polite"></output>`
+ editor.after(group)
+ const gold=group.querySelector('#gold'),norm=group.querySelector('#normalize'),out=group.querySelector('output')
+ function units(text){
+  let s=text.normalize('NFC').trim()
+  if(norm.checked)s=s.toLowerCase().replace(/[’‘ʻʼ'`]/gu,'').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim()
+  return s.split(/\s+/u).filter(Boolean)
+ }
+ const clear=()=>out.textContent=''
+ for(const elem of [editor,gold,norm])elem.addEventListener('input',clear)
+ group.querySelector('#qualityClear').onclick=()=>{gold.value='';clear()}
+ group.querySelector('#qualityRun').onclick=()=>{
+  const a=units(gold.value),b=units(editor.value)
+  if(!a.length||!b.length){out.textContent='To‘g‘ri matn va natija kerak.';return}
+  if(a.length*b.length>6e6){out.textContent='Matnni bo‘laklarga ajrating.';return}
+  let last=Uint32Array.from({length:b.length+1},(_,j)=>j),row=new Uint32Array(last.length)
+  for(let i=1;i<=a.length;i++){
+   row[0]=i
+   for(let j=1;j<=b.length;j++)row[j]=Math.min(last[j]+1,row[j-1]+1,last[j-1]+Number(a[i-1]!==b[j-1]))
+   ;[row,last]=[last,row]
+  }
+  const d=last[b.length]
+  out.textContent=`WER · ${(d*100/a.length).toFixed(2)}% · ${d} ta tahrir / ${a.length} ta so‘z. Bu natija faqat ushbu namunaga tegishli.`
+ }
+}
+qualityPanel()
+
 const pad=i=>String(i).padStart(2,'0'),stamp=t=>new Date(Math.max(0,Math.round(t*1000))).toISOString().slice(11,23).replace('.',',')
 function select(f){
  file=f
  if(src)URL.revokeObjectURL(src)
  el('listen').src=src=URL.createObjectURL(f);el('listen').hidden=false;el('subtitles').hidden=true
+ el('qualityScore').textContent=''
  el('script').value='';el('translated').value='';msg('Audio tayyor.')
 }
 el('clip').onchange=e=>{let f=e.target.files[0];if(f)select(f)}
@@ -81,6 +120,7 @@ el('transcribe').onclick=async()=>{
   msg('Whisper yuklanmoqda…')
   const result=await recognize(arr,lang)
   const chunks=result.chunks?.length?result.chunks:[{timestamp:[0,buf.duration],text:result.text}]
+  el('qualityScore').textContent=''
   el('script').value=result.text.trim();el('translated').value=''
   if(!result.text.trim())throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=chunks.map(({timestamp:[a,b],text},i)=>[i+1,stamp(Math.min(a??0,buf.duration))+' --> '+stamp(Math.min(b??buf.duration,buf.duration)),text.trim()].join('\n')).join('\n\n')
