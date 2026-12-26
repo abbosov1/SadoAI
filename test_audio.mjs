@@ -52,7 +52,7 @@ test('Segmentation retains the entire input',()=>{
 test('WER groups remain separate and use all reference words',()=>{
   const a={lang:'uz',condition:'noise',normalized:true,...measure('a','b')}
   const b={...a,...measure('a b c','a b c')}
-  const groups=summary([a,b,{...b,condition:'clean'},{...a,normalized:false}])
-  assert.equal(groups.length,3)
+  const groups=summary([a,b,{...b,condition:'clean'},{...a,normalized:false},{...a,model:'base'}])
+  assert.equal(groups.length,4)
   assert.equal(groups[0].edits/groups[0].total,.25)
 })

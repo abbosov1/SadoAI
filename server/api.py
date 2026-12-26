@@ -7,6 +7,8 @@ browser-recorded dataset collection, fine-tuning job control, and system telemet
 import json
 import os
 import re
+import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import threading
@@ -44,6 +46,7 @@ from normalizer.trilingual import LanguageCode, detect_language, normalize_text
 from voices.voice_manager import VoiceManager, VoiceProfile
 from server.auth import (
     COOKIE_NAME,
+    DB_PATH,
     SESSION_TTL_SEC,
     add_admin_account,
     authenticate_user,
@@ -439,6 +442,7 @@ def _run_synthesis_job(job_id: str, payload: dict):
             t0 = time.perf_counter()
             wav, sr, out_path = eng.synthesize(
                 text=payload["text"],
+                output_file=OUTPUT_DIR / f"sado_{uuid.uuid4().hex}.wav",
                 voice_id=payload.get("voice_id", "nilufar_uz"),
                 custom_ref_audio=payload.get("custom_ref_audio"),
                 custom_ref_text=payload.get("custom_ref_text"),
@@ -454,19 +458,6 @@ def _run_synthesis_job(job_id: str, payload: dict):
             dur = round(len(wav) / sr, 2)
             norm_text, detected_lang = normalize_text(payload["text"], lang=payload.get("lang", "auto"))
 
-        with _jobs_lock:
-            _jobs[job_id].update({
-                "status": "done",
-                "stage": "Tayyor!",
-                "finished_at": time.time(),
-                "elapsed_sec": elapsed,
-                "duration_sec": dur,
-                "sample_rate": sr,
-                "detected_lang": detected_lang,
-                "normalized_text": norm_text,
-                "filename": out_path.name,
-                "audio_url": f"/api/outputs/{out_path.name}",
-            })
         ev_type = "clone" if payload.get("custom_ref_audio") else "tts"
         vm_local = get_voice_manager()
         v_obj = vm_local.get_voice(payload.get("voice_id", ""))
@@ -482,6 +473,19 @@ def _run_synthesis_job(job_id: str, payload: dict):
             output_filename=out_path.name,
             status="ok",
         )
+        with _jobs_lock:
+            _jobs[job_id].update({
+                "status": "done",
+                "stage": "Tayyor!",
+                "finished_at": time.time(),
+                "elapsed_sec": elapsed,
+                "duration_sec": dur,
+                "sample_rate": sr,
+                "detected_lang": detected_lang,
+                "normalized_text": norm_text,
+                "filename": out_path.name,
+                "audio_url": f"/api/outputs/{out_path.name}",
+            })
     except Exception as exc:
         with _jobs_lock:
             _jobs[job_id].update({
@@ -666,7 +670,7 @@ async def start_clone(
 def get_job(job_id: str, user: dict = Depends(get_current_user)):
     with _jobs_lock:
         job = _jobs.get(job_id)
-        if not job:
+        if not job or (job.get("user_id") != user["id"] and not _staff(user)):
             raise HTTPException(status_code=404, detail="Job not found")
         resp = dict(job)
     if resp["status"] in ("queued", "running"):
@@ -675,10 +679,45 @@ def get_job(job_id: str, user: dict = Depends(get_current_user)):
     return resp
 
 
+def _staff(user: dict) -> bool:
+    return user["role"] in ("admin", "superadmin")
+
+
+def _visible_outputs(user: dict, filename: Optional[str] = None):
+    # New output names are unique. For legacy collisions only use the final event.
+    if _staff(user):
+        return None
+    where = "AND output_filename = ?" if filename is not None else ""
+    args = (filename,) if filename is not None else ()
+    with closing(sqlite3.connect(str(DB_PATH))) as conn:
+        rows = conn.execute(
+            f"""SELECT e.output_filename
+                FROM usage_events e JOIN (
+                    SELECT max(id) AS latest FROM usage_events
+                    WHERE output_filename != '' AND status = 'ok' {where}
+                    GROUP BY output_filename
+                ) t ON e.id = t.latest WHERE e.user_id = ?""",
+            (*args, user["id"]),
+        )
+        return {row[0] for row in rows}
+
+
+def _output_path(filename: str, user: dict) -> Path:
+    target = OUTPUT_DIR / filename
+    if (filename != Path(filename).name or target.suffix.lower() != ".wav"
+            or target.is_symlink() or not target.is_file()
+            or (not _staff(user) and filename not in _visible_outputs(user, filename))):
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    return target
+
+
 @app.get("/api/history")
 def list_history(user: dict = Depends(get_current_user)):
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    wavs = sorted(OUTPUT_DIR.glob("*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)
+    visible = _visible_outputs(user)
+    files = (p for p in OUTPUT_DIR.glob("*.wav") if (visible is None or p.name in visible)
+             and not p.is_symlink() and p.is_file())
+    wavs = sorted(files, key=lambda p: p.stat().st_mtime, reverse=True)
     items = []
     for p in wavs[:60]:
         st = p.stat()
@@ -694,19 +733,15 @@ def list_history(user: dict = Depends(get_current_user)):
 
 @app.get("/api/outputs/{filename}")
 def get_output_audio(filename: str, user: dict = Depends(get_current_user)):
-    safe_name = Path(filename).name
-    target = OUTPUT_DIR / safe_name
-    if not target.exists():
-        raise HTTPException(status_code=404, detail="Audio file not found")
+    target = _output_path(filename, user)
+    safe_name = target.name
     return FileResponse(target, media_type="audio/wav", filename=safe_name)
 
 
 @app.delete("/api/outputs/{filename}")
 def delete_output_audio(filename: str, user: dict = Depends(get_current_user)):
-    safe_name = Path(filename).name
-    target = OUTPUT_DIR / safe_name
-    if not target.exists():
-        raise HTTPException(status_code=404, detail="Audio file not found")
+    target = _output_path(filename, user)
+    safe_name = target.name
     target.unlink()
     return {"deleted": safe_name}
 

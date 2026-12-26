@@ -19,6 +19,8 @@ import config
 
 temp = tempfile.TemporaryDirectory()
 config.DATA_DIR = Path(temp.name)
+config.OUTPUT_DIR = config.DATA_DIR / "out"
+config.OUTPUT_DIR.mkdir()
 os.environ["SUPERADMIN_INITIAL_PASS"] = secrets.token_urlsafe(32)
 os.environ["SUPERADMIN_EMAIL"] = "studio@example.invalid"
 
@@ -57,6 +59,25 @@ class StudioChecks(unittest.TestCase):
             asyncio.run(api._uploaded_audio(sample(), 2))
         self.assertEqual(raised.exception.status_code, 413)
         self.assertFalse(list(api.UPLOAD_TMP_DIR.iterdir()))
+
+    def test_separate_histories(self):
+        owner = {"id": 41, "role":"user", "email":"a@example.invalid", "full_name":"A"}
+        other = dict(owner, id=42)
+        item = config.OUTPUT_DIR / "fixture.wav"
+        item.write_bytes(sample().file.read())
+        api.log_usage_event("tts", user=owner, output_filename=item.name)
+        api._jobs["example"] = {"user_id":41, "status":"done"}
+        self.assertEqual(api.get_job("example", owner)["status"], "done")
+        self.assertEqual(api.list_history(owner)["items"][0]["filename"], item.name)
+        self.assertEqual(api.list_history(other)["items"], [])
+        for method, arg in [(api.get_job,"example"), (api.get_output_audio,item.name),
+                            (api.delete_output_audio,item.name)]:
+            with self.assertRaises(HTTPException) as ctx:
+                method(arg, other)
+            self.assertEqual(ctx.exception.status_code, 404)
+        self.assertTrue(item.exists())
+        self.assertEqual(api.delete_output_audio(item.name,owner)["deleted"], item.name)
+        api._jobs.pop("example")
 
     def test_temporary_reference(self):
         for success in (False, True):

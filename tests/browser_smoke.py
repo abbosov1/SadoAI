@@ -27,6 +27,13 @@ def exercise(page, base):
     page.wait_for_function("() => !document.getElementById('go').disabled")
     assert page.is_hidden("#stopVoice") and page.is_enabled("#mic")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
+    page.click("#mic")
+    page.wait_for_function("() => document.querySelector('#mic').textContent === 'To‘xtatish'")
+    page.wait_for_timeout(650)
+    page.click("#mic")
+    page.wait_for_function("() => document.querySelector('#listen').src.startsWith('blob:')")
+    assert page.is_enabled("#transcribe")
+    page.click("#sampleAudio")
     if os.environ.get("SADO_MODELS") != "1":
         return
     failures = []
@@ -70,6 +77,18 @@ def exercise(page, base):
                         page.click("#subtitles")
                     subtitle = download.value.path().read_text()
                     assert " --> " in subtitle and "Edited words" not in subtitle
+                    page.click("#editSrt summary")
+                    page.locator("#cues textarea").first.fill("Review")
+                    with page.expect_download() as download:
+                        page.click("#editedSrt")
+                    reviewed = download.value.path().read_text()
+                    assert "Review" in reviewed and reviewed.splitlines()[1] == subtitle.splitlines()[1]
+                    page.click("#useCues")
+                    assert page.input_value("#script").startswith("Review")
+                    with page.expect_download() as download:
+                        page.click("#qualityCSV")
+                    csv = download.value.path().read_text()
+                    assert lang + "," in csv and "Review" not in csv
                 else:
                     page.fill("#script","New sentence")
                     assert not page.input_value("#translated")
@@ -83,7 +102,8 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server, sync_playwright() as playwright:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            browser = playwright.chromium.launch(channel="chrome", headless=True)
+            browser = playwright.chromium.launch(channel="chrome", headless=True,
+                args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
             exercise(browser.new_page(viewport={"width":390,"height":844}),
                      f"http://127.0.0.1:{server.server_port}/")
             browser.close()

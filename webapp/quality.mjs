@@ -39,9 +39,9 @@ export function measure(reference, prediction, normalize=true) {
 // Corpus WER is total edits / total reference words, not mean clip WER.
 export function summary(rows){
   const groups=new Map()
-  for(const {lang,condition,normalized,...stats} of rows){
-    const key=[lang,condition,normalized].join('/')
-    if(!groups.has(key))groups.set(key,{lang,condition,normalized,count:0,total:0,edits:0,substitutions:0,deletions:0,insertions:0})
+  for(const {lang,model='unknown',condition,normalized,...stats} of rows){
+    const key=[lang,model,condition,normalized].join('/')
+    if(!groups.has(key))groups.set(key,{lang,model,condition,normalized,count:0,total:0,edits:0,substitutions:0,deletions:0,insertions:0})
     const group=groups.get(key)
     group.count++
     for(const field of ['total','edits','substitutions','deletions','insertions'])group[field]+=stats[field]

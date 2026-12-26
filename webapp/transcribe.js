@@ -18,8 +18,40 @@ function resetTranscript(){
   resetTranslation()
   el('gold').value=''
   el('qualityScore').textContent=''
+  el('editSrt').hidden=true
+  el('cues').replaceChildren()
+  el('editedSrt').onclick=el('useCues').onclick=null
   el('subtitles').hidden=true
   el('subtitles').onclick=null
+}
+function offerCues(srt){
+  const cues=srt.trim().split('\n\n').map(block=>{
+    const [number,time,...words]=block.split('\n')
+    const label=document.createElement('label'), field=document.createElement('textarea')
+    label.textContent=number+' · '+time
+    field.rows=2;field.value=words.join(' ');field.maxLength=6000
+    label.append(field)
+    el('cues').append(label)
+    return {number,time,field}
+  })
+  el('editSrt').hidden=false
+  function read(download){
+    const text=cues.map(c=>c.field.value.replace(/\s+/gu,' ').trim())
+    const empty=text.findIndex(x=>!x)
+    if(empty>=0){
+      cues[empty].field.focus()
+      return msg('Subtitr bo‘lagini bo‘sh qoldirmang.')
+    }
+    if(download){
+      save('sado-edited.srt',cues.map(({number,time},i)=>[number,time,text[i]].join('\n')).join('\n\n')+'\n')
+    }else{
+      editor.value=text.join(' ')
+      editor.dispatchEvent(new Event('input'))
+      msg('Matn yangilandi. Xatolar asl natija bo‘yicha hisoblanadi.')
+    }
+  }
+  el('editedSrt').onclick=()=>read(true)
+  el('useCues').onclick=()=>read(false)
 }
 function select(f){
   if(f && (!f.size||f.size>40*1024*1024)){
@@ -107,7 +139,8 @@ el('transcribe').onclick=()=>task(async signal=>{
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
   resetTranscript()
-  original={text,lang,id:++sampleId}
+  original={text,lang,id:++sampleId,model:uz?'uz-small':base?'base':'tiny'}
+  offerCues(srt)
   editor.value=text
   el('subtitles').hidden=false
   el('subtitles').onclick=()=>save('sado.srt',srt)
@@ -132,11 +165,11 @@ el('textfile').onclick=()=>{
 function report(){
   const groups=summary([...rows.values()])
   el('aggregate').textContent=groups.map(g=>
-    [g.lang,g.condition,g.normalized?'tenglashtirilgan':'asl',g.count+' ta audio',
+    [g.lang,g.model,g.condition,g.normalized?'tenglashtirilgan':'asl',g.count+' ta audio',
       'WER '+(100*g.edits/g.total).toFixed(2)+'%'].join(' · ')).join('\n')
   el('qualityCSV').disabled=!groups.length
-  el('qualityCSV').onclick=()=>save('sado-wer.csv',['lang,condition,normalized,clips,words,errors,substitutions,deletions,insertions,wer',
-    ...groups.map(g=>[g.lang,g.condition,g.normalized,g.count,g.total,g.edits,g.substitutions,g.deletions,g.insertions,(g.edits/g.total).toFixed(6)].join(','))].join('\r\n'))
+  el('qualityCSV').onclick=()=>save('sado-wer.csv',['lang,model,condition,normalized,clips,words,errors,substitutions,deletions,insertions,wer',
+    ...groups.map(g=>[g.lang,g.model,g.condition,g.normalized,g.count,g.total,g.edits,g.substitutions,g.deletions,g.insertions,(g.edits/g.total).toFixed(6)].join(','))].join('\r\n'))
 }
 const clearQuality=()=>el('qualityScore').textContent=''
 for(const id of ['gold','normalize','condition'])el(id).oninput=clearQuality
@@ -148,7 +181,7 @@ el('qualityRun').onclick=()=>{
     const stats=measure(el('gold').value,original?.text??editor.value,normalized)
     const {total,edits,substitutions,deletions,insertions}=stats
     if(original){
-      rows.set(original.id,{...stats,lang:original.lang,condition:el('condition').value,normalized})
+      rows.set(original.id,{...stats,lang:original.lang,model:original.model,condition:el('condition').value,normalized})
       report()
     }
     el('qualityScore').textContent=(original?'Asl transkripsiya':'Qo‘lda yozilgan matn')+
