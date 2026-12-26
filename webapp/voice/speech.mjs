@@ -1,5 +1,5 @@
 import * as ort from './ort.wasm.min.mjs';
-import { phonemize, splitSentences } from './uz-frontend.mjs';
+import { phonemize, normalizeText } from './uz-frontend.mjs';
 
 ort.env.wasm.numThreads=1;
 ort.env.wasm.wasmPaths=new URL('./',import.meta.url).href;
@@ -10,36 +10,31 @@ const files={
 let model,vocab;
 async function load(lang){
   const [url,hash]=files[lang];
-  const response=await fetch(url,{signal:AbortSignal.timeout(180000)});
+  let cache,hit
+  try{cache=await caches.open('sado-tts-v1');hit=await cache.match(url)}catch{}
+  const response=hit||await fetch(url);
   if(!response.ok)throw Error('Model HTTP '+response.status);
   const buf=await response.arrayBuffer();
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
-  if(digest!==hash)throw Error('Revision mismatch');
+  if(digest!==hash){
+    try{await cache?.delete(url)}catch{}
+    throw Error('Model fayli to‘liq yuklanmadi. Qaytadan urinib ko‘ring.')
+  }
+  if(!hit)try{await cache?.put(url,new Response(buf))}catch{}
   if(lang==='ru')vocab=await (await fetch('./vocab.json')).json();
   return await ort.InferenceSession.create(new Uint8Array(buf),{executionProviders:['wasm']});
 }
 const int64=arr=>new ort.Tensor('int64',BigInt64Array.from(arr,BigInt),[1,arr.length]);
 const float=n=>new ort.Tensor('float32',Float32Array.of(n),[1]);
-function numberRu(s){
-  const n=Number(s);
-  const units=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
-  if(s.length>4||s.length>1&&s.startsWith('0'))return [...s].map(i=>units[Number(i)]).join(' ');
-  if(n<20)return units[n];
-  const tens=['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
-  const hundreds=['','сто','двести','триста','четыреста','пятьсот','шестьсот','семьсот','восемьсот','девятьсот'];
-  const k=Math.floor(n/1000);
-  return [k===1?'одна тысяча':k===2?'две тысячи':k?units[k]+(k<5?' тысячи':' тысяч'):'',
-    hundreds[Math.floor(n/100)%10],tens[Math.floor(n/10)%10],
-    n%100<20?(n%100?units[n%100]:''):(n%10?units[n%10]:'')].filter(Boolean).join(' ');
-}
+import {prepareUz,prepareRu} from './prepare.mjs'
+import {splitText} from '../audio.mjs'
 function feed(lang,sentence,speed){
   if(lang==='uz'){
     const {ids,stress}=phonemize(sentence);
     if(ids.length>512||!ids.length)throw Error('length');
     return {tokens:int64(ids),stress:int64(stress),voice:new ort.Tensor('int64',BigInt64Array.of(0n),[1]),speed:float(speed),pitch_shift:float(0),pitch_range:float(1)};
   }
-  const text=sentence.toLowerCase().replace(/ё/g,'е').replace(/\d+/g,numberRu)
-    .replace(/[^а-я -]/g,' ').replace(/\s+/g,' ').trim();
+  const text=prepareRu(sentence);
   if(!text)return null;
   if(text.length>300)throw Error('length');
   const ids=[0];
@@ -53,8 +48,14 @@ function wav(parts,rate,speed){
   const input=new Float32Array(length);
   let offset=0,peak=0;
   for(const part of parts){
-    input.set(part,offset);offset+=part.length+gap;
-    for(const x of part)peak=Math.max(peak,Math.abs(x));
+    // Small fades suppress clicks at waveform boundaries without clipping syllables.
+    const fade=Math.min(Math.round(rate*.005),Math.floor(part.length/2))
+    for(let i=0;i<part.length;i++){
+      const x=part[i]*Math.min(1,i/Math.max(fade,1),(part.length-1-i)/Math.max(fade,1))
+      input[offset+i]=x
+      peak=Math.max(peak,Math.abs(x))
+    }
+    offset+=part.length+gap;
   }
   if(!Number.isFinite(peak)||peak<0.001)throw Error('No signal');
   const frames=Math.floor(length/speed),buf=new ArrayBuffer(44+2*frames);
@@ -75,12 +76,18 @@ self.onmessage=async ({data:{lang,text,speed}})=>{
     model??=await load(lang);
     postMessage({progress:true});
     const parts=[];
-    for(const sentence of splitSentences(text)){
+    const normalized=lang==='uz'?normalizeText(prepareUz(text)):text
+    const sentences=lang==='uz'?splitText(normalized,210):splitText(text,120).flatMap(s=>splitText(prepareRu(s),220))
+    for(const [index,sentence] of sentences.entries()){
+      postMessage({progress:'Ovoz yaratilmoqda · '+(index+1)+' / '+sentences.length})
       if(!/[\p{L}\d]/u.test(sentence))continue;
       const inputs=feed(lang,sentence,speed);
       if(!inputs)continue;
-      const output=await model.run(inputs,[lang==='uz'?'audio':'waveform']);
-      parts.push((output.audio||output.waveform).data);
+      try{
+        const output=await model.run(inputs,[lang==='uz'?'audio':'waveform'])
+        const tensor=output.audio||output.waveform
+        try{parts.push(tensor.data.slice())}finally{tensor.dispose()}
+      }finally{for(const input of Object.values(inputs))input.dispose()}
     }
     const audio=wav(parts,lang==='uz'?24000:16000,lang==='uz'?1:speed);
     postMessage({audio},[audio]);

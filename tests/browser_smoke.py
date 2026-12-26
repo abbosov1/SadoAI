@@ -22,23 +22,15 @@ def exercise(page, base):
     page.fill("#gold", "o‘t")
     page.click("#qualityRun")
     assert "100.00%" in page.locator("#qualityScore").inner_text()
+    page.click("#go")
+    page.click("#stopVoice")
+    page.wait_for_function("() => !document.getElementById('go').disabled")
+    assert page.is_hidden("#stopVoice") and page.is_enabled("#mic")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
     if os.environ.get("SADO_MODELS") != "1":
         return
-    page.select_option("#audioLang", "uz")
-    for margin in [0.2,0.5,0.75,1.0]:
-        import io, wave
-        with wave.open('webapp/uz.wav','rb') as raw:
-            temp=io.BytesIO()
-            with wave.open(temp,'wb') as f:
-                f.setparams(raw.getparams())
-                silence=bytes(round(margin*raw.getframerate())*raw.getnchannels()*raw.getsampwidth())
-                f.writeframes(silence+raw.readframes(raw.getnframes())+silence)
-            page.set_input_files('#clip',{'name':'sample.wav','mimeType':'audio/wav','buffer':temp.getvalue()})
-            page.click("#transcribe")
-            page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=200000)
-            print('Margin',margin,page.input_value('#script'),flush=True)
     failures = []
-    for kind, lang in [("asr","ru")]:
+    for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("asr","uz"),("translation","uz")]:
         page.goto(base, wait_until="domcontentloaded")
         page.locator("#qualityRun").wait_for(state="attached")
         page.select_option("#lang" if kind == "tts" else "#audioLang", lang)
@@ -52,6 +44,11 @@ def exercise(page, base):
             page.wait_for_function("(id) => !document.getElementById(id).disabled", arg=button, timeout=300000)
             if kind == "tts":
                 page.wait_for_function("() => document.querySelector('#out audio')?.duration > 0", timeout=8000)
+                page.click("#listening summary")
+                page.select_option("#clarity", "4")
+                page.select_option("#natural", "3")
+                page.click("#rateVoice")
+                assert not page.is_disabled("#ratings")
                 print("audio seconds", page.locator("#out audio").evaluate("a => a.duration"), flush=True)
             else:
                 value = page.input_value("#script" if kind == "asr" else "#translated")
@@ -59,6 +56,19 @@ def exercise(page, base):
                 assert value.strip()
                 if kind == "asr":
                     assert page.is_visible("#subtitles")
+                    page.locator("#quality summary").click()
+                    page.fill("#gold", value)
+                    page.fill("#script", "Edited words")
+                    page.click("#qualityRun")
+                    assert "WER 0.00%" in page.inner_text("#qualityScore")
+                    assert "1 ta audio" in page.inner_text("#aggregate")
+                    with page.expect_download() as download:
+                        page.click("#subtitles")
+                    subtitle = download.value.path().read_text()
+                    assert " --> " in subtitle and "Edited words" not in subtitle
+                else:
+                    page.fill("#script","New sentence")
+                    assert not page.input_value("#translated")
         except Exception as exc:
             failures.append((kind, lang))
             print("ERROR", type(exc).__name__, page.locator("#status" if kind=="tts" else "#progress").inner_text(),flush=True)

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SadoAI · Abbosov</title><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="finish.css"><script defer src="assist.js"></script></head>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>SadoAI · Abbosov</title><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="finish.css"><script defer src="assist.js"></script></head>
 <body class="lab " data-app="speech" style="--accent:#6743b6;--beam:#c0afff"><main><a class="skipLab" href="#workspace">Ish maydoniga o‘tish</a>
 <nav class="topline" aria-label="Asosiy menyu"><a class="identity" href="https://abbosovm.uz/#projects"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="11" fill="#132940"/><path d="M6 25 16 8l4 7M15 25l8-12 7 12" fill="none" stroke="#c0afff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Abbosov</a>
 <div class="jump"><a href="https://abbosov-ml-portfolio.static.hf.space/lab.html#speech" target="_blank" rel="noopener">ML Studio</a>
@@ -15,92 +15,34 @@
 <div><label for="voice">Ovoz va sintez usuli</label><select id="voice" style="width:100%"></select></div>
 </div>
 <label for="text">Matn · 220 belgigacha</label><textarea maxlength="220" id="text" rows="3">Assalomu alaykum! Bugun Toshkentda havo ochiq.</textarea>
-<div class="line"><label for="speed">Tezlik <select id="speed"><option>0.85</option><option selected>1.0</option><option>1.15</option></select></label><button id="go">Ovoz yaratish →</button></div>
+<div class="line"><label for="speed">Tezlik <select id="speed"><option>0.85</option><option selected>1.0</option><option>1.15</option></select></label><button id="go">Ovoz yaratish →</button><button id="stopVoice" hidden>Bekor qilish</button></div>
 <small id="hint"></small><div id="status" role="status"></div>
-<div id="out"></div></section>
+<div id="out"></div>
+<details id="listening" hidden><summary>Talaffuz va tabiiylikni baholash</summary>
+<p>Ovozni tinglang. Matn tushunarliligi va tabiiyligini alohida baholang.</p>
+<div class="grid"><label>Tushunarlilik<select id="clarity"></select></label><label>Tabiiylik<select id="natural"></select></label></div>
+<button id="rateVoice">Bahoni qo‘shish</button> <button id="ratings" disabled>Baholar · CSV ↓</button>
+<output id="ratingStatus" aria-live="polite"></output><small>Baholar shu sahifada qoladi. Matn va ovoz hisobotga yozilmaydi.</small></details></section>
 <section id="asr"><h2>Nutqni matnga aylantirish</h2>
 <div class="grid"><label>Asl til<select style="display:block;width:100%" id="audioLang"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>Audio yoki video<input id="clip" type="file" accept="audio/*,video/mp4,video/webm"></label></div>
 <small>180 soniya, 40 MB gacha. Faylsiz tanlangan til namunasi ishlatiladi. Birinchi yuklashda o‘zbekcha Whisper Small taxminan 288 MB, inglizcha va ruscha Whisper Tiny 65 MB oladi. O‘zbekcha tanish sekin ishlashi mumkin. Avval qisqa audio bilan sinang. Ismlar va taxminiy vaqtlarni tekshiring. Audio brauzerda qoladi.</small>
-<audio hidden controls id="listen"></audio><div class="chips"><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="stopUz">Bekor qilish</button><button hidden id="subtitles">SRT ↓</button></div>
+<audio hidden controls id="listen"></audio><div class="chips"><button id="sampleAudio">Namunani tanlash</button><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="stopUz">Bekor qilish</button><button hidden id="subtitles">SRT ↓</button></div>
 <label for="script">Asl matn · tahrirlash mumkin</label><textarea rows="4" id="script" placeholder="Audio tanlang yoki tarjima uchun matn kiriting"></textarea>
-<div id="progress" role="status"></div><h2 id="translateText">Tarjima</h2>
+<div id="progress" role="status"></div>
+<details id="quality"><summary>Aniqlikni tekshirish · WER</summary>
+<p>Tahrir qilsangiz ham avvalgi model natijasi baholanadi. Matnni qo‘lda kiritib sinasangiz, natija umumiy hisobga qo‘shilmaydi.</p>
+<label>To‘g‘ri matn<textarea id="gold" maxlength="6000" rows="3"></textarea></label>
+<label>Yozuv sharoiti<select id="condition"><option value="unknown">Belgilanmagan</option><option value="clean">Tinch joy</option><option value="noise">Shovqinli joy</option><option value="dialect">Shevali nutq</option><option value="sample">Tayyor namuna</option></select></label>
+<label><input type="checkbox" id="normalize" checked> Harf registri, tinish belgilari va bo‘shliqlarni tenglashtirish</label>
+<div class="hintRow"><button class="compact" id="qualityRun">Xatoni hisoblash</button><button class="compact" id="qualityClear">Matnni tozalash</button></div>
+<output id="qualityScore" aria-live="polite"></output>
+<p id="aggregate" style="white-space:pre-line"></p>
+<button id="qualityCSV" disabled>Guruhlar · CSV ↓</button> <button id="resetStats">Hisobni tozalash</button>
+<small>Har bir tanish natijasi uchun oxirgi baho saqlanadi. WER barcha tahrirlar sonini to‘g‘ri matndagi so‘zlar soniga bo‘lib hisoblanadi. Sahifa yopilganda hisob o‘chadi.</small></details><h2 id="translateText">Tarjima</h2>
 <div class="line"><select aria-label="Tarjima tili" id="to"><option value="eng_Latn">English</option><option value="uzn_Latn">O‘zbekcha</option><option value="rus_Cyrl">Русский</option></select><button id="translate">Tarjima qilish →</button></div>
 <small>NLLB-200 · tajriba uchun, CC BY-NC 4.0. Birinchi yuklash 600 MB dan ortiq. Kompyuter tavsiya etiladi. Asl tilni yuqorida tanlang.</small>
 <textarea aria-label="Tarjima" id="translated" rows="3" readonly></textarea><button id="textfile">Matnni saqlash · TXT ↓</button></section>
 <script type="module" src="transcribe.js"></script><h2>Ovoz namunalari</h2><div class="grid" id="samples"></div>
 <p><small>Yuqoridagi namunalar SadoAI lokal serverida yaratilgan. Jonli sintez sizning brauzeringizda bajariladi. Matn serverga yuborilmaydi. Ruscha MMS modeli faqat notijoriy foydalanish uchun (CC BY-NC 4.0).</small></p>
 <footer><span>Ovoz modellari · OvozAI, Meta MMS / Xenova, Kokoro. MMS va NLLB faqat notijoriy foydalanish uchun.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
-<script type="module">
-const $=id=>document.getElementById(id);
-const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
-const samples=[
- ['uz','O‘zbekcha','Chatterbox','Toshkentdan Samarqandga soat 8 da jo‘naymiz.'],
- ['ru','Русский','F5','Поезд в Самарканд отправляется в восемь часов.'],
- ['en','English','Kokoro',"The train to Samarkand leaves at eight o'clock."]];
-for(const [lang,label,engine,text] of samples){
- const card=node('article',''),audio=document.createElement('audio'),a=node('a','WAV ↓');
- audio.src=lang+'.wav';audio.controls=true;audio.preload='metadata';a.href=audio.src;a.download=lang+'.wav';
- card.append(node('small',engine+' / 24 kHz'),node('h2',label),node('p',text),audio,a);
- $('samples').append(card);
-}
-const voices={uz:[['uz','OvozAI · Ovoz v1']],ru:[['ru','Meta · MMS Russian']],en:[['af_heart','Kokoro · Heart'],['am_michael','Kokoro · Michael'],['bf_emma','Kokoro · Emma']]};
-const examples={uz:$('text').value,ru:'Добро пожаловать в Самарканд!',en:'Welcome to Samarkand!'};
-const hints={uz:'Lotin yoki kirill yozuvida kiriting. Birinchi yuklash taxminan 34 MB.',ru:'Введите текст на русском языке. Первая загрузка около 51 МБ.',en:'Enter English text. First download is about 100 MB.'};
-let tts,url,worker,workerLang,currentLang='uz';
-function clearResult(){
- if(url){URL.revokeObjectURL(url);url=null}
- $('out').replaceChildren();$('status').textContent='';
-}
-function language(){
- const lang=$('lang').value;
- examples[currentLang]=$('text').value;
- currentLang=lang;
- $('text').value=examples[lang];
- $('voice').replaceChildren(...voices[lang].map(([id,label])=>new Option(label,id)));
- $('hint').textContent=hints[lang];
- if(workerLang!==lang){worker?.terminate();worker=null}
- clearResult();
-}
-$('lang').onchange=language;
-for(const field of ['text','speed','voice'])$(field).oninput=clearResult;
-language();
-const progress=()=>{$('status').textContent='Ovoz yaratilmoqda…'};
-function neural(lang,text,speed){
- return new Promise((resolve,reject)=>{
-  if(!worker){worker=new Worker('./voice/speech.mjs',{type:'module'});workerLang=lang}
-  const failed=reason=>{clearTimeout(timer);worker.terminate();worker=null;reject(Error(reason))};
-  const timer=setTimeout(()=>failed('Time limit'),210000);
-  worker.onmessage=({data})=>{
-   if(data.progress){progress();return}
-   if(data.error){failed(data.error);return}
-   clearTimeout(timer);resolve(new Blob([data.audio],{type:'audio/wav'}));
-  };
-  worker.onerror=e=>failed(e.message);
-  worker.postMessage({lang,text,speed});
- });
-}
-$('go').onclick=async()=>{
- const text=$('text').value.trim(),voice=$('voice').value,speed=Number($('speed').value),lang=$('lang').value;
- clearResult();
- if(!text){$('status').textContent='Matn kiriting.';return}
- if(lang==='ru'&&!/[а-яё0-9]/i.test(text)){$('status').textContent='Введите текст кириллицей.';return}
- if(lang==='en'&&!/[a-z0-9]/i.test(text)){$('status').textContent='Enter text in English.';return}
- const controls=document.querySelectorAll('section select,section textarea,section button');
- controls.forEach(el=>el.disabled=true);
- try{
-  $('status').textContent='Model tayyorlanmoqda… '+hints[lang];
-  let blob;
-  if(lang==='en'){
-   const {KokoroTTS}=await import('./kokoro.web.js');
-   tts??=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'});
-   progress();
-   blob=(await tts.generate(text,{voice,speed})).toBlob();
-  }else blob=await neural(lang,text,speed);
-  url=URL.createObjectURL(blob);
-  const player=document.createElement('audio'),a=node('a','WAV faylini yuklab olish ↓');
-  player.controls=true;player.src=url;a.href=url;a.download='sadoai-'+lang+'.wav';
-  $('out').append(player,a);$('status').textContent='Audio tayyor.';
- }catch(e){console.warn(e);$('status').textContent=e.message==='length'?'Matnni qisqaroq jumlalarga ajrating.':'Sintez tugamadi. Internetni tekshirib, qayta urinib ko‘ring.'}
- finally{controls.forEach(el=>el.disabled=false)}
-}
-</script></body></html>
+<script type="module" src="synthesis.mjs"></script></body></html>

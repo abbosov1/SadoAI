@@ -1,3 +1,4 @@
+import {audible} from './audio.mjs'
 const msg=progress=>postMessage({progress})
 self.onmessage=async ({data})=>{
  try{postMessage({result:await uzTranscribe(data)})}
@@ -17,12 +18,14 @@ async function uzLoad(){
   const url=base+name
   let cache
   try{cache=await caches.open('sado-uz-whisper-v1')}catch{}
-  const res=await cache?.match(url)||await fetch(url)
+  let cached
+  try{cached=await cache?.match(url)}catch{}
+  const res=cached||await fetch(url)
   if(!res.ok)throw Error(name+' · '+res.status)
   const bytes=await res.arrayBuffer()
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
   if(digest!==hash){await cache?.delete(url);throw Error('Model fayli to‘liq yuklanmadi. Qaytadan urinib ko‘ring.')}
-  try{if(!await cache?.match(url))await cache?.put(url,new Response(bytes))}catch{}
+  try{if(!cached)await cache?.put(url,new Response(bytes))}catch{}
   return bytes
  }
  const session=async (name,hash)=>ort.InferenceSession.create(new Uint8Array(await load(name+'_model_quantized.onnx',hash)),{executionProviders:['wasm']})
@@ -47,6 +50,7 @@ async function uzLoad(){
   msg('Nutq tahlil qilinmoqda. Brauzerda bir necha daqiqa ketishi mumkin.')
   const state=(await enc.run({input_features:new ort.Tensor('float32',f.data,f.dims)}))[enc.outputNames[0]]
   // Start of transcript, Uzbek, transcribe, no token timestamps.
+  try{
   const ids=[50258,50353,50359,50363]
   for(let i=0;i<Math.min(120,Math.ceil(samples.length/2000)+12);i++){
    const input_ids=new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length])
@@ -60,14 +64,10 @@ async function uzLoad(){
    msg('O‘zbekcha nutq · '+(i+1)+' ta token o‘qildi')
    if(ids.length>=12&&ids.slice(-4).join()===ids.slice(-8,-4).join()){ids.splice(-4);break}
   }
-  state.dispose()
   const str=ids.slice(4).map(i=>byId[i]).join('')
   return decoder.decode(Uint8Array.from(str,ch=>bytes[ch.charCodeAt(0)])).trim()
+  }finally{state.dispose()}
  }
-}
-function audible(arr){
- for(const x of arr)if(Math.abs(x)>.003)return true
- return false
 }
 async function uzTranscribe(arr){
  uzModel??=await uzLoad()
@@ -86,7 +86,11 @@ async function uzTranscribe(arr){
   const samples=arr.subarray(start,end)
   if(!audible(samples))continue
   msg('O‘zbekcha nutq tanilmoqda · '+Math.ceil(end/16000)+' / '+Math.ceil(arr.length/16000)+' s')
-  const text=await uzModel(samples)
+  // Give a clipped first word room before the speech starts. Timings always
+  // refer to the original signal, not to the padded model input.
+  const clip=new Float32Array(samples.length+32000)
+  clip.set(samples,16000)
+  const text=await uzModel(clip)
   if(text)chunks.push({timestamp:[start/16000,end/16000],text})
  }
  return {chunks,text:chunks.map(c=>c.text).join(' ')}
