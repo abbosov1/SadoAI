@@ -1,5 +1,15 @@
 # Loyiha yangiliklari
 
+## 2026-12-26 · Nutqni tanish, ovoz yaratish va subtitrni tuzatish
+
+Brauzerda ovoz, transkripsiya va tarjima alohida ishchi oqimda bajariladi. Bekor qilish ishlayotgan modelni to‘xtatadi. O‘zbekcha Whisper til kodi tuzatildi. Stereo kanallari teskari fazada bo‘lsa kuchliroq kanal ishlatiladi. Sukunat va buzilgan yozuv model yuklanishidan oldin tekshiriladi. O‘zbekcha sana va kasrlar, ruscha foizlar talaffuzi yaxshilandi. Inglizcha va ruscha tanish uchun Tiny yoki Base tanlash mumkin.
+
+Masalan, o‘zbekcha namunani matnga aylantiring. “Subtitr matnini tuzatish” bo‘limida joy nomini tahrirlang. Asl va tuzatilgan SRT fayllari bir xil vaqt belgilarini saqlaydi. To‘g‘ri matnga `Toshkentdan Samarqandga soat sakkizda jo‘naymiz.` kiriting. WER asl javobni baholaydi. Har bir tanish uchun oxirgi hisob til, model, sharoit va tenglashtirish bo‘yicha guruhlanadi. Tinglash baholari va WER alohida CSV fayllarga saqlanadi. Hisobotlar audio yoki matn saqlamaydi.
+
+Lokal Studio serverida sonlar, aralash yozuv va qisqartmalar tekshiriladi. Oddiy hisobga tegishli ishlar va WAV fayllari foydalanuvchi bo‘yicha ajratildi. Administratorlar umumiy tarixni ko‘ra oladi. Eski egasiz fayllar oddiy hisobda ko‘rinmaydi. Audio hajmi 40 MB, klon namunasi 30 s, boshqa yuklamalar 180 s bilan cheklangan. Ish tugashi yoki xato berishidan so‘ng vaqtinchalik yozuv o‘chiriladi.
+
+Tekshirish uchun `python -m unittest discover -s tests -v`, `node --test test_*.mjs` va [WEB.md](WEB.md) dagi brauzer hamda API sinovlarini bajaring. Tarmoq va model xotirasi zarur. “Samarqand” nomi ikkala tilda ham xato chiqishi mumkin. Tayyor namunalar va sun’iy shovqin mustaqil sheva sinovi o‘rnini bosa olmaydi. Tinglash baholarini odam beradi. Model qayta o‘qitilmadi.
+
 ## 2026-12-26 · WER bo‘yicha xatolarni ajratish
 
 “Aniqlikni tekshirish” bo‘limida to‘g‘ri matnga `o‘t`, natijaga `ot` kiriting. WER hisobida tushib qolgan, ortiqcha va almashtirilgan so‘zlar alohida sanaladi. Tenglashtirish yoqilganda so‘z ichidagi turli apostroflar bir xil hisoblanadi, apostrofning tushib qolishi esa xato. Bo‘sh natija 100% xato beradi.

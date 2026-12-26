@@ -10,6 +10,38 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from serve_web import Site, ThreadingHTTPServer
 
 
+def compare_audio(page, lang, original):
+    """Repeat a public fixture with fixed additive noise. No personal recordings."""
+    import io
+    import numpy as np
+    import soundfile as sf
+
+    reference = {
+        "uz": "Toshkentdan Samarqandga soat sakkizda jo‘naymiz.",
+        "en": "The train to Samarkand leaves at 8 o'clock.",
+        "ru": "Поезд в Самарканд отправляется в 8 часов.",
+    }[lang]
+    file = Path(__file__).resolve().parents[1] / "webapp" / (lang + ".wav")
+    signal, rate = sf.read(file)
+    noise = np.random.default_rng(42).standard_normal(signal.shape)
+    ratio = np.linalg.norm(signal.ravel()) / np.linalg.norm(noise.ravel())
+    mixed = signal + noise * ratio / 10  # global 20 dB SNR before WAV quantization
+    mixed /= max(1, np.max(np.abs(mixed)) / .95)
+    audio = io.BytesIO()
+    sf.write(audio, mixed, rate, format="WAV")
+    page.set_input_files("#clip", {"name":"noise.wav","mimeType":"audio/wav","buffer":audio.getvalue()})
+    page.click("#transcribe")
+    page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=300000)
+    noisy = page.input_value("#script")
+    assert noisy.strip()
+    for condition, text in [("clean", original), ("noise20", noisy)]:
+        stats = page.evaluate("""async ([gold, value]) => {
+            const {measure} = await import('./quality.mjs')
+            return measure(gold,value)
+        }""", [reference,text])
+        print("Sample errors",lang,condition,stats["edits"],"/",stats["total"],text[:160],flush=True)
+
+
 def exercise(page, base):
     page.on("pageerror", lambda e: print("page error", str(e)[:200], flush=True))
     page.on("requestfailed", lambda req: print("request failed", req.url.split("?")[0][:150], flush=True))
@@ -41,6 +73,7 @@ def exercise(page, base):
         page.goto(base, wait_until="domcontentloaded")
         page.locator("#qualityRun").wait_for(state="attached")
         page.select_option("#lang" if kind == "tts" else "#audioLang", lang)
+        compare = kind == "asr"
         if kind == "base":
             page.select_option("#asrSize", "base")
             print("Testing Whisper Base", flush=True)
@@ -89,6 +122,8 @@ def exercise(page, base):
                         page.click("#qualityCSV")
                     csv = download.value.path().read_text()
                     assert lang + "," in csv and "Review" not in csv
+                    if compare:
+                        compare_audio(page, lang, value)
                 else:
                     page.fill("#script","New sentence")
                     assert not page.input_value("#translated")
