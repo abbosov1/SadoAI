@@ -1,0 +1,37 @@
+// Retain word-internal apostrophes, including Uzbek o‘, g‘ and the tutuq belgisi.
+function units(text, normalize) {
+  let s = text.normalize('NFC').trim()
+  if (normalize) {
+    s = s.toLowerCase().replace(/[’‘ʻʼ'`]/gu, "'")
+      .replace(/(?<![\p{L}\p{M}])'|(?<![og])'(?![\p{L}\p{M}])/gu,' ')
+      .replace(/[^\p{L}\p{N}\p{M}']+/gu,' ').trim()
+  }
+  return s.split(/\s+/u).filter(Boolean)
+}
+
+// Two rows per counter. On equal edit costs prefer substitution, then deletion.
+export function measure(reference, prediction, normalize=true) {
+  const a=units(reference,normalize), b=units(prediction,normalize)
+  if (!a.length) throw Error('To‘g‘ri matn kerak.')
+  if (!b.length) return {total:a.length, edits:a.length, substitutions:0, deletions:a.length, insertions:0}
+  if (b.length>100000 || a.length*b.length>6e6) throw Error('Matnni bo‘laklarga ajrating.')
+  const row=()=>new Uint32Array(b.length+1)
+  let cost=row(), sub=row(), del=row(), next=row(), nextSub=row(), nextDel=row()
+  for (let j=0;j<=b.length;j++) cost[j]=j
+  for (let i=1;i<=a.length;i++) {
+    next[0]=nextDel[0]=i
+    nextSub[0]=0
+    for (let j=1;j<=b.length;j++) {
+      const mismatch=Number(a[i-1]!==b[j-1])
+      const diag=cost[j-1]+mismatch, drop=cost[j]+1, add=next[j-1]+1
+      const best=next[j]=Math.min(diag,drop,add)
+      nextSub[j]=best===diag?sub[j-1]+mismatch:best===drop?sub[j]:nextSub[j-1]
+      nextDel[j]=best===diag?del[j-1]:best===drop?del[j]+1:nextDel[j-1]
+    }
+    ;[cost,next]=[next,cost]
+    ;[sub,nextSub]=[nextSub,sub]
+    ;[del,nextDel]=[nextDel,del]
+  }
+  const edits=cost[b.length], substitutions=sub[b.length], deletions=del[b.length]
+  return {total:a.length, edits, substitutions, deletions, insertions:edits-substitutions-deletions}
+}

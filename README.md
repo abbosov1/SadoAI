@@ -103,3 +103,13 @@ SadoAI/
 ├── training/                 # Fine-tuning skriptlari (FP16 + EMA)
 └── tests/                    # Avtomatik unit testlar
 ```
+
+## WER bo‘yicha xatolarni ajratish
+
+“Aniqlikni tekshirish” bo‘limida to‘g‘ri matnga `o‘t`, natijaga `ot` kiriting. WER hisobida tushib qolgan, ortiqcha va almashtirilgan so‘zlar alohida sanaladi. Tenglashtirish yoqilganda so‘z ichidagi turli apostroflar bir xil hisoblanadi, apostrofning tushib qolishi esa xato. Bo‘sh natija 100% xato beradi.
+
+Hisob joriy matnga tegishli. Modelni baholash uchun natijani tahrirlashdan oldin tekshiring. Vaznlar o‘zgarmadi.
+
+```bash
+node --test test_quality.mjs
+```
