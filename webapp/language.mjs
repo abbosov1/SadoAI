@@ -13,7 +13,7 @@ async function recognize(arr,lang){
  msg('Nutq tanilmoqda…')
  const margin=12000,padded=new Float32Array(arr.length+2*margin)
  padded.set(arr,margin)
- const result=await speech(padded,{language:lang,task:'transcribe',return_timestamps:true,chunk_length_s:28,stride_length_s:4,no_repeat_ngram_size:4,max_new_tokens:Math.min(200,Math.max(52,Math.ceil(arr.length/2000)+10))})
+ const result=await speech(padded,{language:lang,num_beams:lang==='ru'?3:1,task:'transcribe',return_timestamps:true,chunk_length_s:28,stride_length_s:4,no_repeat_ngram_size:4,max_new_tokens:Math.min(200,Math.max(52,Math.ceil(arr.length/2000)+10))})
  for(const chunk of result.chunks||[])chunk.timestamp=chunk.timestamp?.map(t=>t==null?t:Math.max(0,t-margin/16000))
  return result
 }

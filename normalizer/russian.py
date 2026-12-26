@@ -33,6 +33,9 @@ def number_to_russian(n: int, feminine: bool = False) -> str:
     if n < 0:
         return f"минус {number_to_russian(abs(n), feminine)}"
 
+    if n >= 10**15:
+        return " ".join(number_to_russian(int(digit)) for digit in str(n))
+
     parts = []
 
     def process_triplet(num: int, is_thousands: bool = False) -> list:
@@ -50,11 +53,6 @@ def number_to_russian(n: int, feminine: bool = False) -> str:
                         word = "одна"
                     elif rem == 2:
                         word = "две"
-                elif feminine:
-                    if rem == 1:
-                        word = "одна"
-                    elif rem == 2:
-                        word = "две"
                 res.append(word)
         else:
             t = rem // 10
@@ -64,11 +62,6 @@ def number_to_russian(n: int, feminine: bool = False) -> str:
             if o > 0:
                 word = RU_ONES[o]
                 if is_thousands:
-                    if o == 1:
-                        word = "одна"
-                    elif o == 2:
-                        word = "две"
-                elif feminine:
                     if o == 1:
                         word = "одна"
                     elif o == 2:
@@ -88,6 +81,7 @@ def number_to_russian(n: int, feminine: bool = False) -> str:
         return form5
 
     scales = [
+        (10**12, "триллион", "триллиона", "триллионов", False),
         (10**9, "миллиард", "миллиарда", "миллиардов", False),
         (10**6, "миллион", "миллиона", "миллионов", False),
         (10**3, "тысяча", "тысячи", "тысяч", True),
@@ -98,7 +92,7 @@ def number_to_russian(n: int, feminine: bool = False) -> str:
         if n >= scale:
             chunk = n // scale
             n %= scale
-            chunk_words = process_triplet(chunk, is_thousands=is_fem)
+            chunk_words = process_triplet(chunk, is_thousands=is_fem or (scale == 1 and feminine))
             if chunk_words:
                 parts.extend(chunk_words)
                 if f1:
@@ -171,7 +165,7 @@ def number_to_russian_ordinal(n: int, case: str = "nom") -> str:
 
     if n % 1000 == 0:
         thousands = n // 1000
-        prefix = "" if thousands == 1 else number_to_russian(thousands)
+        prefix = ("", "", "двух", "трех", "четырех", "пяти", "шести", "семи", "восьми", "девяти")[thousands]
         stem = "тысячн"
         suffix = ("ый", "ого", "ом")[idx]
         return f"{prefix}{stem}{suffix}"
@@ -195,6 +189,9 @@ def number_to_russian_ordinal(n: int, case: str = "nom") -> str:
 
 def expand_russian_numbers(text: str) -> str:
     """Expands numbers, percentages, dates, and year ordinals."""
+    # Preserve long identifiers and leading zeroes without int() on arbitrary strings.
+    text = re.sub(r"\d{16,}", lambda m: " ".join(number_to_russian(int(d)) for d in m[0]), text)
+    text = re.sub(r"(?<!\w)[−-](?=\d)", "минус ", text)
     # Percentages: 5% -> пять процентов
     def perc_repl(m):
         num = int(m.group(1))
@@ -210,7 +207,7 @@ def expand_russian_numbers(text: str) -> str:
             unit = "процентов"
         return f"{words} {unit}"
 
-    text = re.sub(r"(\d+)%", perc_repl, text)
+
 
     # Full numeric dates DD.MM.YYYY -> первого декабря две тысячи двадцать шестого года
     def date_repl(m):
@@ -221,6 +218,18 @@ def expand_russian_numbers(text: str) -> str:
         return f"{number_to_russian_ordinal(day, 'gen')} {m_word} {number_to_russian_ordinal(year, 'gen')} года"
 
     text = re.sub(r"\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b", date_repl, text)
+
+    def decimal(m):
+        a, b = int(m[1]), int(m[2])
+        def singular(n):
+            return n % 10 == 1 and n % 100 != 11
+        unit = ("десят", "сот", "тысячн")[len(m[2]) - 1]
+        return " ".join((number_to_russian(a, True), "целая" if singular(a) else "целых",
+                         number_to_russian(b, True), unit + ("ая" if singular(b) else "ых")))
+
+    text = re.sub(r"(?<![\d.])(\d+)[.,](\d{1,3})(?!\d|\.\d)", decimal, text)
+    text = re.sub(r"(\d+)\s*%", perc_repl, text)
+    text = text.replace("%", " процента")
 
     # Prepositional years/centuries: в 2026 году / в 2026-м году -> в две тысячи двадцать шестом году
     text = re.sub(

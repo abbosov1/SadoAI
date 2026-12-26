@@ -23,6 +23,7 @@ jobs:
       - name: Browser integration
         if: hashFiles('tests/browser_smoke.py') != ''
         run: |
+          python -c "import json, urllib.request as u; print('Base revision', json.load(u.urlopen('https://huggingface.co/api/models/Xenova/whisper-base'))['sha'])" || true
           python -m pip install playwright
           python serve_web.py --prepare
           SADO_MODELS=1 python tests/browser_smoke.py

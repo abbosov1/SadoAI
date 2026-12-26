@@ -26,9 +26,20 @@ export function prepareUz(text){
 
 }
 
+function fractionRu(a,b){
+  function single(s){return s.endsWith('1')&&!s.endsWith('11')}
+  function feminine(s){
+    return numberRu(String(Number(s))).replace(/один$/,'одна').replace(/два$/,'две')
+  }
+  const part=['десят','сот','тысячн'][b.length-1]+(single(b)?'ая':'ых')
+  return [feminine(a),single(a)?'целая':'целых',feminine(b),part].join(' ')
+}
+
 export function prepareRu(text){
   return text.toLowerCase().replace(/ё/g,'е')
     .replace(/(^|[\s(])[-−](?=\d)/gu,'$1минус ')
+    .replace(/(?<![\d.])(\d{1,4})[.,](\d{1,3})(?!\d|\.\d)(\s*%)?/g,
+      (_,a,b,percent)=>fractionRu(a,b)+(percent?' процента':''))
     .replace(/(\d+)\s*%/g,(_,digits)=>{
       const n=Number(digits.slice(-2))
       const suffix=n>=11&&n<=14?'процентов':n%10===1?'процент':n%10>=2&&n%10<=4?'процента':'процентов'

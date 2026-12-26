@@ -6,7 +6,7 @@ Automatically detects input language or normalizes according to selected languag
 import re
 from typing import Literal
 
-from normalizer.uzbek import normalize_uzbek, is_mostly_cyrillic
+from normalizer.uzbek import normalize_uzbek, fold_uzbek_apostrophes
 from normalizer.russian import normalize_russian
 from normalizer.english import normalize_english
 
@@ -18,7 +18,7 @@ def detect_language(text: str) -> str:
     Heuristic-based language detector specialized for Uzbek, Russian, and English.
     Distinguishes between Uzbek Cyrillic and Russian, and between Uzbek Latin and English.
     """
-    text_clean = text.strip()
+    text_clean = fold_uzbek_apostrophes(text.strip())
     if not text_clean:
         return "uz"
 
@@ -34,16 +34,16 @@ def detect_language(text: str) -> str:
             return "uz"
 
         # Check common Uzbek words written in Cyrillic
-        uz_cyr_keywords = ["ва", "билан", "учун", "бўлиб", "ҳам", "эди", "бўлган", "бир", "катта", "яхши"]
-        words = text_clean.lower().split()
+        uz_cyr_keywords = ["ва", "билан", "учун", "бўлиб", "ҳам", "эди", "бўлган", "бир", "катта", "яхши", "салом", "раҳмат", "бугун", "дунё", "ассалому", "алайкум"]
+        words = re.findall(r"[а-яё]+", text_clean.lower())
         if any(w in uz_cyr_keywords for w in words):
             return "uz"
 
         return "ru"
     else:
         # It's Latin: determine if Uzbek Latin or English
-        # Uzbek specific markers: o', g', sh, ch, tutuq belgisi, apostrophes
-        has_apostrophe_markers = bool(re.search(r"[og]['ʻ’`][a-z]|['ʻ’`]", text_clean, re.IGNORECASE))
+        # A bare quotation mark or an English contraction isn't evidence of Uzbek.
+        has_apostrophe_markers = bool(re.search(r"[og]'(?!s\b)[a-z]", text_clean, re.IGNORECASE))
         uz_keywords = {
             "salom", "assalomu", "alaykum", "rahmat", "uchun", "bilan", "emas", "kerak",
             "yaxshi", "juda", "bor", "yo'q", "bo'ldi", "qilish", "haqida", "o'zbek",
@@ -54,7 +54,7 @@ def detect_language(text: str) -> str:
             return "uz"
 
         # Check common English stop words
-        en_keywords = {"the", "and", "is", "in", "to", "of", "it", "you", "that", "he", "was", "for", "on", "are", "as", "with", "his", "they", "at", "be", "this", "from", "i", "have", "or", "by", "one", "had", "not", "but", "what", "all", "were", "we", "when", "your", "can", "said", "there", "use", "an", "each", "which", "she", "do", "how", "their", "if"}
+        en_keywords = {"the", "and", "is", "in", "to", "of", "it", "you", "that", "he", "was", "for", "on", "are", "as", "with", "his", "they", "at", "be", "this", "from", "i", "have", "or", "by", "one", "had", "not", "but", "what", "all", "were", "we", "when", "your", "can", "said", "there", "use", "an", "each", "which", "she", "do", "how", "their", "if", "hello", "world", "it's", "i'm", "you're", "don't", "can't", "that's", "won't", "welcome", "good", "morning"}
         if len(words.intersection(en_keywords)) > 0:
             return "en"
 

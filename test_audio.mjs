@@ -39,6 +39,7 @@ test('Uzbek dates, negative decimals, apostrophes and Russian plurals',()=>{
   assert.match(words,/minus .*butun .*foiz/)
   assert.deepEqual(phonemize('O‘zbekiston').ids,phonemize("O'zbekiston").ids)
   assert.doesNotThrow(()=>normalizeText(prepareUz('1234567890123456')))
+  assert.equal(prepareRu('−1,02%'),'минус одна целая две сотых процента')
   assert.equal(prepareRu('−21% и 12%'),'минус двадцать один процент и двенадцать процентов')
 })
 test('Segmentation retains the entire input',()=>{

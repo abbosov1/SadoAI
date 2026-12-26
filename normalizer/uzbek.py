@@ -8,6 +8,7 @@ Handles:
 """
 
 import re
+from datetime import date
 from typing import Dict
 
 APOSTROPHE_VARIANTS = ["ʻ", "’", "‘", "ʼ", "`", "´", "ʹ", "′"]
@@ -61,6 +62,9 @@ def number_to_uzbek(n: int) -> str:
         return "nol"
     if n < 0:
         return f"minus {number_to_uzbek(abs(n))}"
+
+    if n >= 10**15:
+        return " ".join(number_to_uzbek(int(digit)) for digit in str(n))
 
     parts = []
 
@@ -120,22 +124,35 @@ def number_to_uzbek_ordinal(n: int) -> str:
 
 def expand_uzbek_numbers(text: str) -> str:
     """Expands dates, ordinals (2026-yil, 1-chi, 5-may), percentages (50%), and digits."""
-    # Percentages
-    text = re.sub(
-        r"(\d+)%",
-        lambda m: f"{number_to_uzbek(int(m.group(1)))} foiz",
-        text
-    )
-
+    # Preserve long identifiers and leading zeroes without int() on arbitrary strings.
+    text = re.sub(r"\d{16,}", lambda m: " ".join(number_to_uzbek(int(d)) for d in m[0]), text)
     # Full numeric dates DD.MM.YYYY or DD/MM/YYYY
     def date_repl(m):
         day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
         month_name = UZ_MONTHS.get(month)
-        if not month_name or not (1 <= day <= 31):
+        try:
+            date(year, month, day)
+        except ValueError:
             return m.group(0)
         return f"{number_to_uzbek_ordinal(day)} {month_name} {number_to_uzbek_ordinal(year)} yil"
 
     text = re.sub(r"\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b", date_repl, text)
+
+    text = re.sub(r"(?<!\w)[−-](?=\d)", "minus ", text)
+
+    def clock(m):
+        hour, minute = int(m[1]), int(m[2])
+        return number_to_uzbek(hour) + (" " + number_to_uzbek(minute) if minute else "")
+
+    text = re.sub(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", clock, text)
+
+    def decimal(m):
+        whole, part = m[1], m[2]
+        unit = {1: "o'ndan", 2: "yuzdan", 3: "mingdan"}[len(part)]
+        return f"{number_to_uzbek(int(whole))} butun {unit} {number_to_uzbek(int(part))}"
+
+    text = re.sub(r"(?<![\d.])(\d+)[.,](\d{1,3})(?!\d|\.\d)", decimal, text)
+    text = re.sub(r"\s*%", " foiz", text)
 
     # Explicit ordinal suffixes: 1-chi, 2-nchi, 3-inchi
     text = re.sub(
@@ -182,9 +199,9 @@ def transliterate_cyrillic_to_latin(text: str) -> str:
         prefix = m.group(1) or ""
         char = m.group(2)
         if char == "Е":
-            lat = "Ye" if (not prefix or prefix in vowels or prefix.isspace()) else "E"
+            lat = "Ye" if (not prefix or prefix in vowels or not prefix.isalnum()) else "E"
         else:
-            lat = "ye" if (not prefix or prefix in vowels or prefix.isspace()) else "e"
+            lat = "ye" if (not prefix or prefix in vowels or not prefix.isalnum()) else "e"
         return prefix + lat
 
     text = re.sub(r"(^|[\s\W" + vowels + r"])([Ее])", replace_e, text)
@@ -211,7 +228,7 @@ def normalize_uzbek(text: str) -> str:
     text = fold_uzbek_apostrophes(text)
 
     # 2. Transliterate to Latin if written in Cyrillic
-    if is_mostly_cyrillic(text):
+    if re.search(r"[\u0400-\u04ff]", text):
         text = transliterate_cyrillic_to_latin(text)
 
     # 3. Clean apostrophes again after transliteration

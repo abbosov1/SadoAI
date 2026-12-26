@@ -20,6 +20,9 @@ def number_to_english(n: int) -> str:
     if n < 0:
         return f"minus {number_to_english(abs(n))}"
 
+    if n >= 10**15:
+        return " ".join(number_to_english(int(digit)) for digit in str(n))
+
     parts = []
 
     def process_chunk(num: int) -> list:
@@ -62,24 +65,36 @@ def number_to_english(n: int) -> str:
 
 def expand_english_numbers(text: str) -> str:
     """Expands currency, percentages, ordinals and numbers."""
-    # Currency ($10 -> ten dollars)
-    text = re.sub(r"\$(\d+)", lambda m: f"{number_to_english(int(m.group(1)))} dollars", text)
-    text = re.sub(r"€(\d+)", lambda m: f"{number_to_english(int(m.group(1)))} euros", text)
-    text = re.sub(r"£(\d+)", lambda m: f"{number_to_english(int(m.group(1)))} pounds", text)
+    # Preserve long identifiers and leading zeroes without int() on arbitrary strings.
+    text = re.sub(r"\d{16,}", lambda m: " ".join(number_to_english(int(d)) for d in m[0]), text)
+    text = re.sub(r"(?<!\w)[−-](?=[$€£]?\d)", "minus ", text)
+    text = re.sub(r"(?<=\d),(?=\d{3}(?:[,.]|\b))", "", text)
 
-    # Percentages (25% -> twenty five percent)
-    text = re.sub(r"(\d+)%", lambda m: f"{number_to_english(int(m.group(1)))} percent", text)
+    def money(m):
+        unit, minor = {"$": ("dollar", "cent"), "€": ("euro", "cent"), "£": ("pound", "penny")}[m[1]]
+        integer = int(m[2])
+        fraction = int((m[3] or "").ljust(2, "0"))
+        result = number_to_english(integer) + " " + unit + ("" if integer == 1 else "s")
+        if fraction:
+            plural = "pence" if minor == "penny" else "cents"
+            result += " and " + number_to_english(fraction) + " " + (minor if fraction == 1 else plural)
+        return result
 
-    # Ordinals (1st, 2nd, 3rd, 4th...)
-    ord_map = {"1": "first", "2": "second", "3": "third", "5": "fifth"}
+    text = re.sub(r"([$€£])(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)", money, text)
+    text = re.sub(r"(\d+)\.(\d+)", lambda m: number_to_english(int(m[1])) + " point " +
+                  " ".join(number_to_english(int(d)) for d in m[2]), text)
+    text = re.sub(r"(\d+)\s*%", lambda m: number_to_english(int(m[1])) + " percent", text)
+    text = text.replace("%", " percent")
 
-    def ord_repl(m):
-        num = m.group(1)
-        if num in ord_map:
-            return ord_map[num]
-        return f"{number_to_english(int(num))}th"
+    def ordinal(m):
+        words = number_to_english(int(m[1])).split()
+        last = words[-1]
+        irregular = {"one": "first", "two": "second", "three": "third", "five": "fifth",
+                     "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+        words[-1] = irregular.get(last, last[:-1] + "ieth" if last.endswith("y") else last + "th")
+        return " ".join(words)
 
-    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", ord_repl, text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", ordinal, text, flags=re.IGNORECASE)
 
     # Years like 1995 or 2026
     def year_repl(m):
@@ -87,6 +102,10 @@ def expand_english_numbers(text: str) -> str:
         if 1900 <= y <= 2099 and len(m.group(0)) == 4:
             first_two = y // 100
             last_two = y % 100
+            if y == 2000:
+                return "two thousand"
+            if 1900 < y < 1910:
+                return "nineteen oh " + number_to_english(last_two)
             if last_two == 0:
                 return f"{number_to_english(first_two)} hundred"
             elif 2000 <= y <= 2009:
