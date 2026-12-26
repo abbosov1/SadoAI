@@ -51,7 +51,7 @@ async function uzLoad(){
   const state=(await enc.run({input_features:new ort.Tensor('float32',f.data,f.dims)}))[enc.outputNames[0]]
   // Start of transcript, Uzbek, transcribe, no token timestamps.
   try{
-  const ids=[50258,50353,50359,50363]
+  const ids=[50258,50337,50359,50363]
   for(let i=0;i<Math.min(120,Math.ceil(samples.length/2000)+12);i++){
    const input_ids=new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length])
    const {logits}=await dec.run({input_ids,encoder_hidden_states:state},['logits'])
