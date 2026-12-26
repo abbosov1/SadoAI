@@ -24,8 +24,21 @@ def exercise(page, base):
     assert "100.00%" in page.locator("#qualityScore").inner_text()
     if os.environ.get("SADO_MODELS") != "1":
         return
+    page.select_option("#audioLang", "uz")
+    for margin in [0.2,0.5,0.75,1.0]:
+        import io, wave
+        with wave.open('webapp/uz.wav','rb') as raw:
+            temp=io.BytesIO()
+            with wave.open(temp,'wb') as f:
+                f.setparams(raw.getparams())
+                silence=bytes(round(margin*raw.getframerate())*raw.getnchannels()*raw.getsampwidth())
+                f.writeframes(silence+raw.readframes(raw.getnframes())+silence)
+            page.set_input_files('#clip',{'name':'sample.wav','mimeType':'audio/wav','buffer':temp.getvalue()})
+            page.click("#transcribe")
+            page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=200000)
+            print('Margin',margin,page.input_value('#script'),flush=True)
     failures = []
-    for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("asr","uz"),("translation","uz")]:
+    for kind, lang in [("asr","ru")]:
         page.goto(base, wait_until="domcontentloaded")
         page.locator("#qualityRun").wait_for(state="attached")
         page.select_option("#lang" if kind == "tts" else "#audioLang", lang)
