@@ -27,6 +27,7 @@
 <div class="grid"><label>Asl til<select style="display:block;width:100%" id="audioLang"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>Audio yoki video<input id="clip" type="file" accept="audio/*,video/mp4,video/webm"></label></div>
 <label hidden id="sizeLabel">Tanish modeli · ruscha va inglizcha<select id="asrSize"><option value="tiny">Whisper Tiny · 65 MB</option><option value="base">Whisper Base · taxminan 150 MB, sekinroq</option></select></label>
 <small>180 soniya, 40 MB gacha. Faylsiz tanlangan til namunasi ishlatiladi. Birinchi yuklashda o‘zbekcha Whisper Small taxminan 288 MB, inglizcha va ruscha Whisper Tiny 65 MB oladi. O‘zbekcha tanish sekin ishlashi mumkin. Avval qisqa audio bilan sinang. Ismlar va taxminiy vaqtlarni tekshiring. Audio brauzerda qoladi.</small>
+<label><input id="denoise" type="checkbox"> Bir maromdagi fon shovqinini kamaytirish</label><small>Yozuvni filtr bilan va filtrsiz solishtiring. Past ovozdagi so‘zlar yo‘qolishi mumkin.</small>
 <audio hidden controls id="listen"></audio><div class="chips"><button id="sampleAudio">Namunani tanlash</button><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="stopUz">Bekor qilish</button><button hidden id="subtitles">Asl SRT ↓</button></div>
 <details hidden id="editSrt"><summary>Subtitr matnini tuzatish</summary>
 <p>Har bir bo‘lakni vaqtini o‘zgartirmasdan tahrirlang. Asl SRT va xato hisobi saqlanadi. Quyidagi umumiy matn alohida tahrirlanadi.</p>

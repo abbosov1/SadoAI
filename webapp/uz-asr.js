@@ -1,7 +1,8 @@
+import {suppressNoise} from './denoise.mjs'
 import {audible} from './audio.mjs'
 const msg=progress=>postMessage({progress})
 self.onmessage=async ({data})=>{
- try{postMessage({result:await uzTranscribe(data)})}
+ try{postMessage({result:await uzTranscribe(data.denoise?suppressNoise(data.arr):data.arr)})}
  catch(e){postMessage({error:e.message||String(e)})}
 }
 

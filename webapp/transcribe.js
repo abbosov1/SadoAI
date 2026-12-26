@@ -133,13 +133,14 @@ el('transcribe').onclick=()=>task(async signal=>{
   msg('Whisper yuklanmoqda…')
   const uz=lang==='uz'
   const base=!uz&&el('asrSize').value==='base'
+  const denoise=el('denoise').checked
   const result=await modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
-    uz?arr:{arr,lang,base},signal,msg,[arr.buffer])
+    {arr,lang,base,denoise},signal,msg,[arr.buffer])
   const text=result?.text?.trim()
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
   resetTranscript()
-  original={text,lang,id:++sampleId,model:uz?'uz-small':base?'base':'tiny'}
+  original={text,lang,id:++sampleId,model:(uz?'uz-small':base?'base':'tiny')+(denoise?'-filter':'')}
   offerCues(srt)
   editor.value=text
   el('subtitles').hidden=false

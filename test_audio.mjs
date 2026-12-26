@@ -1,3 +1,4 @@
+import {suppressNoise} from './webapp/denoise.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mono,subtitles,splitText} from './webapp/audio.mjs'
@@ -55,4 +56,20 @@ test('WER groups remain separate and use all reference words',()=>{
   const groups=summary([a,b,{...b,condition:'clean'},{...a,normalized:false},{...a,model:'base'}])
   assert.equal(groups.length,4)
   assert.equal(groups[0].edits/groups[0].total,.25)
+})
+
+test('Stationary noise reduction retains duration and the voiced region',()=>{
+  let seed=417
+  const raw=Float32Array.from({length:32000},(_,i)=>{
+    seed=seed*16807%2147483647
+    return .04*(seed/2147483647-.5)+(i>8000&&i<25000 ? .4*Math.sin(i*.3):0)
+  })
+  const out=suppressNoise(raw)
+  const rms=x=>Math.sqrt(x.reduce((a,b)=>a+b*b,0)/x.length)
+  assert.equal(out.length,raw.length)
+  assert.ok(out.every(Number.isFinite))
+  assert.ok(rms(out.slice(0,7000))<rms(raw.slice(0,7000))*.8)
+  assert.ok(rms(out.slice(9000,23000))>.25)
+  assert.ok(rms(out.slice(9000,23000).map((x,i)=>x-raw[i+9000]))<.03)
+  assert.deepEqual(suppressNoise(new Float32Array(8000)),new Float32Array(8000))
 })

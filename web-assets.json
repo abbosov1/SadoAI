@@ -6,6 +6,7 @@
     "README.md",
     "assist.js",
     "audio.mjs",
+    "denoise.mjs",
     "design.css",
     "en.wav",
     "engine.mjs",

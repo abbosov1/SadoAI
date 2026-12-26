@@ -34,7 +34,12 @@ def compare_audio(page, lang, original):
     page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=300000)
     noisy = page.input_value("#script")
     assert noisy.strip()
-    for condition, text in [("clean", original), ("noise20", noisy)]:
+    page.check("#denoise")
+    page.click("#transcribe")
+    page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=300000)
+    filtered = page.input_value("#script")
+    assert filtered.strip() and "Tayyor." in page.inner_text("#progress")
+    for condition, text in [("clean", original), ("noise20", noisy), ("filtered", filtered)]:
         stats = page.evaluate("""async ([gold, value]) => {
             const {measure} = await import('./quality.mjs')
             return measure(gold,value)

@@ -1,3 +1,4 @@
+import {suppressNoise} from './denoise.mjs'
 import {splitText} from './audio.mjs'
 const msg=progress=>postMessage({progress})
 let speech,translation
@@ -34,7 +35,7 @@ async function translate({text,src_lang,tgt_lang}){
 }
 self.onmessage=async({data})=>{
   try{
-    const result=data.text?await translate(data):await recognize(data.arr,data.lang,data.base)
+    const result=data.text?await translate(data):await recognize(data.denoise?suppressNoise(data.arr):data.arr,data.lang,data.base)
     postMessage({result})
   }catch(e){postMessage({error:'Model xatosi. '+String(e.message||e).slice(0,140)})}
 }
