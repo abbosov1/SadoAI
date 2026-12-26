@@ -19,7 +19,8 @@ def load_and_preprocess_audio(
     target_sr: int = TARGET_SR,
     normalize_volume: bool = True,
     trim_silence: bool = True,
-    silence_db: float = 25.0
+    silence_db: float = 25.0,
+    max_seconds: Optional[float] = None,
 ) -> Tuple[np.ndarray, int]:
     """
     Loads audio, converts to mono, resamples to target_sr, trims silence and normalizes RMS.
@@ -30,7 +31,12 @@ def load_and_preprocess_audio(
         raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
     # Load with librosa (automatically converts multi-channel to mono)
-    wav, sr = librosa.load(str(audio_path), sr=target_sr, mono=True)
+    duration = None if max_seconds is None else max_seconds + 1
+    wav, sr = librosa.load(str(audio_path), sr=target_sr, mono=True, duration=duration)
+    if max_seconds is not None and len(wav) > max_seconds * sr:
+        raise ValueError("Recording is too long")
+    if not np.isfinite(wav).all():
+        raise ValueError("Invalid audio samples")
 
     # Trim leading and trailing silence
     if trim_silence and len(wav) > 0:

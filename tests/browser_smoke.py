@@ -30,10 +30,14 @@ def exercise(page, base):
     if os.environ.get("SADO_MODELS") != "1":
         return
     failures = []
-    for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("asr","uz"),("translation","uz")]:
+    for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("base","ru"),("asr","uz"),("translation","uz")]:
         page.goto(base, wait_until="domcontentloaded")
         page.locator("#qualityRun").wait_for(state="attached")
         page.select_option("#lang" if kind == "tts" else "#audioLang", lang)
+        if kind == "base":
+            page.select_option("#asrSize", "base")
+            print("Testing Whisper Base", flush=True)
+            kind = "asr"
         if kind == "translation":
             page.fill("#script", "Bugun Toshkentda havo yaxshi.")
             page.select_option("#to", "eng_Latn")
@@ -71,7 +75,7 @@ def exercise(page, base):
                     assert not page.input_value("#translated")
         except Exception as exc:
             failures.append((kind, lang))
-            print("ERROR", type(exc).__name__, page.locator("#status" if kind=="tts" else "#progress").inner_text(),flush=True)
+            print("ERROR", type(exc).__name__,str(exc)[:150], page.locator("#status" if kind=="tts" else "#progress").inner_text(),flush=True)
     assert not failures, failures
 
 

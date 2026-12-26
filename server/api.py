@@ -19,7 +19,9 @@ from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+import numpy as np
 import pandas as pd
 import soundfile as sf
 
@@ -38,7 +40,7 @@ from config import (
     VOICES_DIR,
 )
 from data_prep.audio_processor import load_and_preprocess_audio, save_audio
-from normalizer.trilingual import detect_language, normalize_text
+from normalizer.trilingual import LanguageCode, detect_language, normalize_text
 from voices.voice_manager import VoiceManager, VoiceProfile
 from server.auth import (
     COOKIE_NAME,
@@ -157,16 +159,16 @@ def _read_ram_stats() -> dict:
 
 # ---------------------- Pydantic Schemas ---------------------- #
 class NormalizeRequest(BaseModel):
-    text: str
-    lang: str = "auto"
+    text: str = Field(max_length=20_000)
+    lang: LanguageCode = "auto"
 
 
 class SynthesizeRequest(BaseModel):
     text: str
     voice_id: str = "nilufar_uz"
-    lang: str = "auto"
-    speed: float = DEFAULT_SPEED
-    nfe_step: int = DEFAULT_NFE_STEP
+    lang: LanguageCode = "auto"
+    speed: float = Field(default=DEFAULT_SPEED, ge=0.25, le=4, allow_inf_nan=False)
+    nfe_step: int = Field(default=DEFAULT_NFE_STEP, ge=1, le=128)
     seed: Optional[int] = 42
     engine: str = "omnivoice"
 
@@ -489,6 +491,8 @@ def _run_synthesis_job(job_id: str, payload: dict):
             })
     finally:
         _job_cancel_events.pop(job_id, None)
+        if payload.get("custom_ref_audio"):
+            Path(payload["custom_ref_audio"]).unlink(missing_ok=True)
 
 
 def _cancel_older_user_jobs(user_id: int):
@@ -536,14 +540,47 @@ def start_synthesize(req: SynthesizeRequest, user: dict = Depends(get_current_us
     return {"job_id": job_id}
 
 
+MAX_AUDIO_BYTES = 40 * 1024 * 1024
+
+
+async def _uploaded_audio(audio: UploadFile, seconds: int):
+    """Decode a bounded upload outside the event loop and discard its scratch file."""
+    suffix = Path(audio.filename or "").suffix.lower()
+    if not re.fullmatch(r"\.[a-z0-9]{1,8}", suffix):
+        suffix = ".audio"
+    tmp = UPLOAD_TMP_DIR / f"upload_{uuid.uuid4().hex}{suffix}"
+    try:
+        total = 0
+        with tmp.open("xb") as stream:
+            while chunk := await audio.read(1024 * 1024):
+                total += len(chunk)
+                if total > MAX_AUDIO_BYTES:
+                    raise HTTPException(status_code=413, detail="Audio 40 MB dan oshmasligi kerak")
+                stream.write(chunk)
+        if not total:
+            raise HTTPException(status_code=422, detail="Audio bo‘sh")
+        try:
+            wav, sr = await run_in_threadpool(
+                load_and_preprocess_audio, tmp, target_sr=SAMPLE_RATE, trim_silence=True,
+                max_seconds=seconds,
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"{seconds} soniyagacha o‘qiladigan audio kiriting") from exc
+        if not len(wav) or not np.isfinite(wav).all() or np.max(np.abs(wav)) < 0.001:
+            raise HTTPException(status_code=422, detail="Yozuvda ovoz topilmadi")
+        return wav, sr
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 @app.post("/api/clone")
 async def start_clone(
     audio: UploadFile = File(...),
     ref_text: str = Form(...),
     target_text: str = Form(...),
-    lang: str = Form("auto"),
-    speed: float = Form(DEFAULT_SPEED),
-    nfe_step: int = Form(DEFAULT_NFE_STEP),
+    lang: LanguageCode = Form("auto"),
+    speed: float = Form(DEFAULT_SPEED, ge=0.25, le=4),
+    nfe_step: int = Form(DEFAULT_NFE_STEP, ge=1, le=128),
     engine: str = Form("omnivoice"),
     save_to_bank: bool = Form(False),
     new_voice_name: str = Form(""),
@@ -557,16 +594,10 @@ async def start_clone(
     if not cfg.get("allow_user_cloning", True) and user["role"] == "user":
         raise HTTPException(status_code=403, detail="Ovoz klonlash funksiyasi hozircha faqat administratorlar uchun ochiq")
 
-    raw_bytes = await audio.read()
-    tmp_in = UPLOAD_TMP_DIR / f"raw_{uuid.uuid4().hex[:8]}_{audio.filename or 'rec.wav'}"
-    tmp_in.write_bytes(raw_bytes)
-
-    try:
-        wav, sr = load_and_preprocess_audio(tmp_in, target_sr=SAMPLE_RATE, trim_silence=True)
-        clean_ref_path = UPLOAD_TMP_DIR / f"clean_{uuid.uuid4().hex[:8]}.wav"
-        save_audio(wav, clean_ref_path, sample_rate=SAMPLE_RATE)
-    finally:
-        tmp_in.unlink(missing_ok=True)
+    limit = int(cfg.get("max_text_chars", 2500))
+    if user["role"] == "user" and max(len(ref_text), len(target_text)) > limit:
+        raise HTTPException(status_code=400, detail=f"Matn hajmi {limit} belgidan oshdi")
+    wav, sr = await _uploaded_audio(audio, 30)
 
     if save_to_bank and new_voice_name.strip():
         gender_dir = "female" if new_voice_gender.lower() == "female" else "male"
@@ -587,38 +618,47 @@ async def start_clone(
             )
         )
 
-    _cancel_older_user_jobs(user["id"])
+    clean_ref_path = UPLOAD_TMP_DIR / f"clean_{uuid.uuid4().hex}.wav"
     job_id = uuid.uuid4().hex[:12]
-    _job_cancel_events[job_id] = threading.Event()
-    with _jobs_lock:
-        _jobs[job_id] = {
-            "job_id": job_id,
-            "type": "clone",
-            "status": "queued",
-            "stage": "Navbatga qo'yildi...",
-            "created_at": time.time(),
-            "voice_id": "custom_clone",
-            "text": target_text,
-            "user_id": user["id"],
-        }
-    threading.Thread(
-        target=_run_synthesis_job,
-        args=(
-            job_id,
-            {
+    try:
+        save_audio(wav, clean_ref_path, sample_rate=SAMPLE_RATE)
+        _cancel_older_user_jobs(user["id"])
+        _job_cancel_events[job_id] = threading.Event()
+        with _jobs_lock:
+            _jobs[job_id] = {
+                "job_id": job_id,
+                "type": "clone",
+                "status": "queued",
+                "stage": "Navbatga qo'yildi...",
+                "created_at": time.time(),
+                "voice_id": "custom_clone",
                 "text": target_text,
-                "custom_ref_audio": str(clean_ref_path),
-                "custom_ref_text": ref_text.strip(),
-                "lang": lang,
-                "speed": speed,
-                "nfe_step": nfe_step,
-                "engine": engine,
-                "_user": user,
-                "_clone_label": new_voice_name.strip() or "Zero-Shot Klon",
-            },
-        ),
-        daemon=True,
-    ).start()
+                "user_id": user["id"],
+            }
+        threading.Thread(
+            target=_run_synthesis_job,
+            args=(
+                job_id,
+                {
+                    "text": target_text,
+                    "custom_ref_audio": str(clean_ref_path),
+                    "custom_ref_text": ref_text.strip(),
+                    "lang": lang,
+                    "speed": speed,
+                    "nfe_step": nfe_step,
+                    "engine": engine,
+                    "_user": user,
+                    "_clone_label": new_voice_name.strip() or "Zero-Shot Klon",
+                },
+            ),
+            daemon=True,
+        ).start()
+    except Exception:
+        clean_ref_path.unlink(missing_ok=True)
+        with _jobs_lock:
+            _jobs.pop(job_id, None)
+            _job_cancel_events.pop(job_id, None)
+        raise
     return {"job_id": job_id}
 
 
@@ -779,15 +819,9 @@ async def admin_create_voice(
     gender_norm = "female" if gender.lower() == "female" else "male"
     vid = _slugify(voice_id or f"{name}_{resolved_lang}")
 
-    raw_bytes = await audio.read()
-    tmp_in = UPLOAD_TMP_DIR / f"adm_{uuid.uuid4().hex[:8]}_{audio.filename or 'voice.wav'}"
-    tmp_in.write_bytes(raw_bytes)
-    try:
-        wav, sr = load_and_preprocess_audio(tmp_in, target_sr=SAMPLE_RATE, trim_silence=True)
-        dest_path = VOICES_DIR / gender_norm / f"{vid}.wav"
-        save_audio(wav, dest_path, sample_rate=SAMPLE_RATE)
-    finally:
-        tmp_in.unlink(missing_ok=True)
+    wav, sr = await _uploaded_audio(audio, 180)
+    dest_path = VOICES_DIR / gender_norm / f"{vid}.wav"
+    save_audio(wav, dest_path, sample_rate=SAMPLE_RATE)
 
     tag_list = [t.strip() for t in tags.split(",") if t.strip()]
     profile = VoiceProfile(
@@ -914,16 +948,10 @@ async def admin_add_dataset_sample(
     speaker_dir = CUSTOM_DATASET_AUDIO_DIR / speaker_slug
     speaker_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_bytes = await audio.read()
-    tmp_in = UPLOAD_TMP_DIR / f"ds_{uuid.uuid4().hex[:8]}_{audio.filename or 'rec.wav'}"
-    tmp_in.write_bytes(raw_bytes)
-    try:
-        wav, sr = load_and_preprocess_audio(tmp_in, target_sr=SAMPLE_RATE, trim_silence=True)
-        out_wav = speaker_dir / f"{speaker_slug}_{int(time.time())}_{uuid.uuid4().hex[:4]}.wav"
-        save_audio(wav, out_wav, sample_rate=SAMPLE_RATE)
-        dur = round(len(wav) / sr, 3)
-    finally:
-        tmp_in.unlink(missing_ok=True)
+    wav, sr = await _uploaded_audio(audio, 180)
+    out_wav = speaker_dir / f"{speaker_slug}_{int(time.time())}_{uuid.uuid4().hex[:4]}.wav"
+    save_audio(wav, out_wav, sample_rate=SAMPLE_RATE)
+    dur = round(len(wav) / sr, 3)
 
     norm_text, detected_lang = normalize_text(text.strip(), lang=lang)
     csv_name = manifest_name.strip()

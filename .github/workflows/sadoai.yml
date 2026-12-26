@@ -7,23 +7,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - run: python -m unittest discover -s tests -v
       - run: node --test test_*.mjs
       - run: |
           for file in webapp/*.js webapp/*.mjs webapp/voice/*.mjs; do node --check "$file"; done
+      - name: API, audio validation and scratch file cleanup
+        run: |
+          python -m pip install --quiet fastapi python-multipart httpx pandas librosa soundfile "numpy<2"
+          python tests/api_smoke.py
       - name: Browser integration
         if: hashFiles('tests/browser_smoke.py') != ''
         run: |
-          python -c "import json, urllib.request as u; print('Base revision', json.load(u.urlopen('https://huggingface.co/api/models/Xenova/whisper-base'))['sha'])" || true
           python -m pip install playwright
           python serve_web.py --prepare
           SADO_MODELS=1 python tests/browser_smoke.py

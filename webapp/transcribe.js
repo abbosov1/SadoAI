@@ -40,7 +40,9 @@ function select(f){
 el('clip').onchange=e=>{if(e.target.files[0])select(e.target.files[0])}
 el('sampleAudio').onclick=()=>{el('clip').value='';select(null)}
 language.onchange=()=>{
+  el('sizeLabel').hidden=language.value==='uz'
   resetTranslation()
+  if(!file&&original){const draft=editor.value;resetTranscript();editor.value=draft}
   if(!file)el('listen').src=language.value+'.wav'
   if(codes[language.value]===el('to').value)
     el('to').value=language.value==='en'?'uzn_Latn':'eng_Latn'
@@ -98,8 +100,9 @@ el('transcribe').onclick=()=>task(async signal=>{
   signal.throwIfAborted()
   msg('Whisper yuklanmoqda…')
   const uz=lang==='uz'
-  const result=await modelJob(uz?'uz-asr':'tiny',uz?'./uz-asr.js':'./language.mjs',
-    uz?arr:{arr,lang},signal,msg,[arr.buffer])
+  const base=!uz&&el('asrSize').value==='base'
+  const result=await modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
+    uz?arr:{arr,lang,base},signal,msg,[arr.buffer])
   const text=result?.text?.trim()
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
