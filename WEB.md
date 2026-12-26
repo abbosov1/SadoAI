@@ -44,3 +44,5 @@ The Chrome check uses a simulated microphone at a 390 px viewport. It generates 
 ## Evaluation with new speakers
 
 With permission, reserve a separate speaker set before tuning. Include distinct accents, places, dates and numbers recorded in quiet and noisy settings. Choose the actual condition in the WER panel and enter an independent reference. Use the same number spelling and normalization policy across recordings. Each recognition counts once. A new recognition of the same file counts as another trial. Export the group totals before reloading. For listening tests, keep a separate randomized sample order and have independent listeners rate clarity and naturalness on the 1–5 scale. Export ratings before reloading. The app does not pool results across listeners.
+
+The optional background noise filter uses overlapping 32 ms windows. It estimates stationary noise from quieter frames in the same recording. This can attenuate faint speech. Check both versions before making edits. The WER export separates filtered runs by the model suffix `-filter`. The browser test reports `filtered` for the same 20 dB mixture.

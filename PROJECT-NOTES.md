@@ -1,5 +1,13 @@
 # Loyiha yangiliklari
 
+## 2026-12-26 · Fon shovqinini ixtiyoriy kamaytirish
+
+Bir xil yozuvni yuklab, avval filtrsiz, keyin “Bir maromdagi fon shovqinini kamaytirish” bilan matnga aylantiring. Asl fayl, davomiylik va vaqtlar saqlanadi. Filtr bilan olingan natijalar WER hisobotida alohida guruhga tushadi.
+
+20 dB sun’iy shovqin qo‘shilgan ruscha namunada filtr bilan xato 5/7 dan 3/7 ga tushdi, lekin model 8 o‘rniga 18 deb yozdi. Filtrli va filtrsiz inglizcha natija 0/8, o‘zbekcha natija 1/5 bo‘ldi. Har bir tilga bittadan jumla ishlatildi. Raqam, vaqt va joy nomlarini audio bilan solishtiring. [Sinov jurnali](https://github.com/abbosov1/SadoAI/actions/runs/51928079444).
+
+Tekshirish uchun `node --test test_audio.mjs` va WEB.md dagi Chrome sinovini bajaring. Filtr nutqni ham susaytirishi mumkin, shu sababli u sukut bo‘yicha o‘chiq.
+
 ## 2026-12-26 · Nutqni tanish, ovoz yaratish va subtitrni tuzatish
 
 Brauzerda ovoz, transkripsiya va tarjima alohida ishchi oqimda bajariladi. Bekor qilish ishlayotgan modelni to‘xtatadi. O‘zbekcha Whisper til kodi tuzatildi. Stereo kanallari teskari fazada bo‘lsa kuchliroq kanal ishlatiladi. Sukunat va buzilgan yozuv model yuklanishidan oldin tekshiriladi. O‘zbekcha sana va kasrlar, ruscha foizlar talaffuzi yaxshilandi. Inglizcha va ruscha tanish uchun Tiny yoki Base tanlash mumkin.

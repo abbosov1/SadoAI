@@ -117,3 +117,11 @@ Masalan, o‘zbekcha namunani matnga aylantiring. “Subtitr matnini tuzatish”
 Lokal Studio serverida sonlar, aralash yozuv va qisqartmalar tekshiriladi. Oddiy hisobga tegishli ishlar va WAV fayllari foydalanuvchi bo‘yicha ajratildi. Administratorlar umumiy tarixni ko‘ra oladi. Eski egasiz fayllar oddiy hisobda ko‘rinmaydi. Audio hajmi 40 MB, klon namunasi 30 s, boshqa yuklamalar 180 s bilan cheklangan. Ish tugashi yoki xato berishidan so‘ng vaqtinchalik yozuv o‘chiriladi.
 
 Tekshirish uchun `python -m unittest discover -s tests -v`, `node --test test_*.mjs` va [WEB.md](WEB.md) dagi brauzer hamda API sinovlarini bajaring. Tarmoq va model xotirasi zarur. “Samarqand” nomi ikkala tilda ham xato chiqishi mumkin. Tayyor namunalar va sun’iy shovqin mustaqil sheva sinovi o‘rnini bosa olmaydi. Tinglash baholarini odam beradi. Model qayta o‘qitilmadi.
+
+## 2026-12-26 · Fon shovqinini ixtiyoriy kamaytirish
+
+Bir xil yozuvni yuklab, avval filtrsiz, keyin “Bir maromdagi fon shovqinini kamaytirish” bilan matnga aylantiring. Asl fayl, davomiylik va vaqtlar saqlanadi. Filtr bilan olingan natijalar WER hisobotida alohida guruhga tushadi.
+
+20 dB sun’iy shovqin qo‘shilgan ruscha namunada filtr bilan xato 5/7 dan 3/7 ga tushdi, lekin model 8 o‘rniga 18 deb yozdi. Filtrli va filtrsiz inglizcha natija 0/8, o‘zbekcha natija 1/5 bo‘ldi. Har bir tilga bittadan jumla ishlatildi. Raqam, vaqt va joy nomlarini audio bilan solishtiring. [Sinov jurnali](https://github.com/abbosov1/SadoAI/actions/runs/51928079444).
+
+Tekshirish uchun `node --test test_audio.mjs` va WEB.md dagi Chrome sinovini bajaring. Filtr nutqni ham susaytirishi mumkin, shu sababli u sukut bo‘yicha o‘chiq.
