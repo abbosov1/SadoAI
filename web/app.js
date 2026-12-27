@@ -451,6 +451,8 @@ function applySiteConfig(cfg) {
 
   // User cloning toggle
   const isUser = state.user?.role === "user";
+  el("cloneSaveToBank").disabled = isUser;
+  if (isUser) el("cloneSaveToBank").checked = false;
   const hideClone = isUser && cfg.allow_user_cloning === false;
   el("navCloneItem")?.classList.toggle("hidden", hideClone);
   el("topCloneTabBtn")?.classList.toggle("hidden", hideClone);
@@ -1408,6 +1410,7 @@ function setupCloneListeners() {
     previewWrapId: "cloneAudioPreviewWrap",
     previewAudioId: "clonePreviewAudio",
     onRecorded: (blob) => {
+      el("cloneConsent").checked = false;
       state.cloneBlob = blob;
     },
   });
@@ -1415,6 +1418,7 @@ function setupCloneListeners() {
   el("cloneFileInput").addEventListener("change", (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    el("cloneConsent").checked = false;
     state.cloneBlob = f;
     el("clonePreviewAudio").src = URL.createObjectURL(f);
     el("cloneAudioPreviewWrap").classList.remove("hidden");
@@ -1436,6 +1440,7 @@ function setupCloneListeners() {
 
 async function runClone() {
   if (state.isCloning) return;
+  if (!el("cloneConsent").checked) return showToast("Ovoz egasining roziligini tasdiqlang", "error");
   const refText = el("cloneRefText").value.trim();
   const targetText = el("cloneTargetText").value.trim();
   if (!state.cloneBlob) {
@@ -1458,6 +1463,7 @@ async function runClone() {
     fd.append("audio", state.cloneBlob, state.cloneBlob.name || "clone_ref.webm");
     fd.append("ref_text", refText);
     fd.append("target_text", targetText);
+    fd.append("consent", "true");
     fd.append("lang", "auto");
     fd.append("speed", el("cloneSpeed").value);
     fd.append("nfe_step", el("cloneNfe").value);

@@ -537,7 +537,8 @@ class Text2SpeechEngine:
                         ref_audio=str(ref_audio_path),
                         ref_text=ref_text,
                     )
-                self._omnivoice_prompt_cache[cache_key] = clone_prompt
+                if not custom_ref_audio:
+                    self._omnivoice_prompt_cache[cache_key] = clone_prompt
                 if self.device == "cuda":
                     torch.cuda.empty_cache()
 

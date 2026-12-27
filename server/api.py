@@ -586,12 +586,17 @@ async def start_clone(
     speed: float = Form(DEFAULT_SPEED, ge=0.25, le=4),
     nfe_step: int = Form(DEFAULT_NFE_STEP, ge=1, le=128),
     engine: str = Form("omnivoice"),
+    consent: bool = Form(False),
     save_to_bank: bool = Form(False),
     new_voice_name: str = Form(""),
     new_voice_gender: str = Form("female"),
     new_voice_lang: str = Form("uz"),
     user: dict = Depends(get_current_user),
 ):
+    if not consent:
+        raise HTTPException(status_code=422,detail="Ovoz egasining roziligini tasdiqlang.")
+    if save_to_bank and not _staff(user):
+        raise HTTPException(status_code=403,detail="Umumiy ovoz kutubxonasini administrator boshqaradi.")
     if not ref_text.strip() or not target_text.strip():
         raise HTTPException(status_code=400, detail="Namuna transkripti va yangi matn kiritilishi shart")
     cfg = get_public_site_config()

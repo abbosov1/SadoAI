@@ -1,5 +1,13 @@
 # Loyiha yangiliklari
 
+## 2026-12-27 · Hujjat, jonli nutq va ovoz tembri
+
+[Demo](https://abbosov-sadoai.static.hf.space/) da matnli PDF, DOCX, TXT, MD yoki SRT ni oching. “Bugun Toshkentdan Samarqandga boramiz” jumlasini odatiy ovoz bilan, keyin erkak yoki ayol tembri bilan tinglang. OpenVoice V2 o‘z ovozingizdan 3–12 soniyalik ruxsatli namuna qabul qiladi. Tembr almashish 240 belgigacha. Natija sun’iy va talaffuz xato bo‘lishi mumkin.
+
+Mikrofonda mahalliy diktovka bo‘laklab ishlaydi. Ismlar qatoriga “Toshkent, Samarqandga” yozib o‘zbekcha namunani qayta sinang. Xorazm variantida “Galdim!” uchun “Keldim!” taklifini tekshiring. Uch hudud bo‘yicha tahrir qoidalari va lug‘at yangi sheva modeli o‘rnini bosmaydi. WER dastlabki natijadan hisoblanadi. Audio va videoda 30 daqiqa yoki 250 MB gacha, xotirasi kam qurilmalarda qisqaroq fayl ishlating.
+
+`node --test test_*.mjs` va [Chrome sinovi](WEB.md) hujjat, rozilik, audio va subtitrlarni tekshiradi. [API va Telegram](SERVICE.md) uchun `python tests/service_smoke.py` ni bajaring. Telegram server va alohida token talab qiladi. Serverda ham rozilik majburiy, umumiy ovoz kutubxonasiga faqat administrator qo‘sha oladi.
+
 ## 2026-12-26 · Fon shovqinini ixtiyoriy kamaytirish
 
 Bir xil yozuvni yuklab, avval filtrsiz, keyin “Bir maromdagi fon shovqinini kamaytirish” bilan matnga aylantiring. Asl fayl, davomiylik va vaqtlar saqlanadi. Filtr bilan olingan natijalar WER hisobotida alohida guruhga tushadi.

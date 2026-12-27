@@ -6,6 +6,14 @@ Uch tilda matnni ovozga aylantirish, audio va videodan transkripsiya, SRT subtit
 
 Create speech in three languages, transcribe audio or video, export SRT and translate text.
 
+## Studio controls
+
+Load a text PDF (no OCR), DOCX, TXT, MD or SRT up to 15 MB. Review the extracted text before synthesis. Default voices combine chunks into one WAV up to 12,000 characters. The Uzbek and Russian male/female options convert an existing reading using a synthetic Kokoro reference. English includes native Kokoro presets. [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) uses [ONNX weights](https://huggingface.co/Miyauel/openvoice-v2-onnx) and additional downloads. Personal timbre requires an authorized, clean 3–12 second sample and explicit consent. Conversion is limited to 240 characters. Label exported audio as synthetic. Similarity and naturalness vary.
+
+Local dictation processes short windows and can lag behind speech. The optional browser recognition mode may send speech to the browser provider. Use HTTPS or loopback for the microphone. Audio/video decoding still requires memory for the whole track (up to 30 minutes / 250 MB). Try shorter files on phones. Review suggested changes for Toshkent, Farg‘ona and Xorazm or use a custom dictionary. These rules are suggestions. Names entered before Uzbek recognition bias the decoder and may also increase errors. The optional preview searches close spellings of user-supplied names and common Uzbek endings. Confirm suggestions against the recording. Compare the original and corrected versions separately.
+
+See [SERVICE.md](SERVICE.md) for the optional local API and private Telegram bot.
+
 ## Run the web app
 
 Python 3.11+ and curl are sufficient. Run from the repository root.
@@ -33,9 +41,10 @@ Use Python 3.12, Node 22 and Google Chrome in a clean environment. The server sm
 ```bash
 python -m unittest discover -s tests -v
 node --test test_*.mjs
-python -m pip install fastapi python-multipart httpx pandas librosa soundfile 'numpy<2' playwright
+python -m pip install fastapi python-multipart httpx pandas librosa soundfile 'numpy<2' playwright reportlab
 python tests/api_smoke.py
 python serve_web.py --prepare
+SADO_MODELS=1 SADO_BROWSER=chrome python tests/service_smoke.py
 SADO_MODELS=1 python tests/browser_smoke.py
 ```
 

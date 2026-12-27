@@ -20,7 +20,9 @@ pinned: false
 
 ## Brauzerda ishga tushirish
 
-[Statik demo](https://abbosov-sadoai.static.hf.space/) uchun `python serve_web.py` buyrug‘ini bajaring. [WEB.md](WEB.md) da Chrome bilan tekshirish tartibi bor. Bu versiya foydalanuvchining qurilmasida hisoblaydi. Quyidagi Studio, hisoblar, klonlash va administrator paneli alohida Python serverini talab qiladi. Statik Space’ga Docker loyihasini to‘liq yubormang.
+**27-dekabr.** [Hujjat, jonli diktovka va tembr tanlash](WEB.md) brauzerda ishlaydi. [Mahalliy API va Telegram bot](SERVICE.md) uchun alohida jarayon kerak.
+
+[Statik demo](https://abbosov-sadoai.static.hf.space/) uchun `python serve_web.py` buyrug‘ini bajaring. [WEB.md](WEB.md) da Chrome bilan tekshirish tartibi bor. Bu versiya foydalanuvchining qurilmasida hisoblaydi. Quyidagi Studio, hisoblar, serverdagi klonlash va administrator paneli alohida Python serverini talab qiladi. Statik Space’ga Docker loyihasini to‘liq yubormang.
 
 ## 🌟 Asosiy Imkoniyatlar
 

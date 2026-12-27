@@ -38,3 +38,10 @@ test('Converted PCM has a valid WAV header and silent outputs are discarded',asy
   assert.equal(a.getUint32(40,true),6)
   assert.throws(()=>encodeWav(Float32Array.of(0,0)))
 })
+test('Opt-in name review preserves suffixes, skips ties and respects explicit corrections',()=>{
+  const names='Toshkent, Samarqandga'
+  assert.equal(suggestions('Toshkentan Samankankya.', '', '',names),'Toshkentdan Samarqandga.')
+  assert.equal(suggestions('Samankankya.', '', ''),'Samankankya.')
+  assert.equal(suggestions('Nodir', '', '', 'Nodur Nodim'),'Nodir')
+  assert.equal(suggestions('Toshkentan', '', 'Toshkentan=Boshqa',names),'Boshqa')
+})
