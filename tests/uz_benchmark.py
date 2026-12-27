@@ -107,6 +107,7 @@ if __name__ == '__main__':
         browser=pw.chromium.launch(channel="chrome")
         try:
             choices={'ovoz':'./ovoz-asr.mjs','large':'./ovoz-asr.mjs?size=600','whisper':'./uz-asr.js'}
+            # Split by model on CI so a slow Whisper run cannot hide CTC metrics.
             for key in os.getenv('UZ_MODELS','ovoz,large,whisper').split(','):
                 mode=choices[key]
                 page=browser.new_page()

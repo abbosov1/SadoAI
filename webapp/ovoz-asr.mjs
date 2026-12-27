@@ -42,7 +42,7 @@ async function load(){
   const features=await create('features.onnx')
   let model
   try{model=await create(large?'model.int8.onnx':'ctc.int8.onnx')}catch(e){await features.release();throw e}
-  return async (samples,terms,start)=>{
+  return async (samples,terms,hints,start)=>{
     const seconds=samples.length/16000
     // Pad only clips shorter than the feature extractor's minimum input.
     const pcm=samples.length>=8000?samples:new Float32Array(8000)
@@ -53,7 +53,7 @@ async function load(){
       input=await features.run({audio})
       output=await model.run({features:input.features,feature_lengths:input.length})
       const frames=Number(output.encoded_lengths.data[0])
-      const {alignment}=decodeCTC(output.log_probs.data,frames,tokens,terms)
+      const {alignment}=decodeCTC(output.log_probs.data,frames,tokens,terms,8,hints)
       const result=captions(alignment,frames,seconds,start)
       if(large){
         let next=true
@@ -74,13 +74,13 @@ self.onmessage=async ({data})=>{
   try{
     run??=await load()
     const a=data.denoise?suppressNoise(data.arr):data.arr
-    const terms=[data.context,...(data.terms||[])].filter(Boolean)
+    const terms=data.terms||[],hints=[data.context,...(data.hints||[])].filter(Boolean)
     const chunks=[]
     for(const [start,end] of windows(a,16000,large?15:22)){
       const clip=a.subarray(start,end)
       if(!audible(clip))continue
       msg((large?'GigaAM · ':'Ovoz STT · ')+Math.ceil(end/16000)+' / '+Math.ceil(a.length/16000)+' s')
-      chunks.push(...await run(clip,terms,start/16000))
+      chunks.push(...await run(clip,terms,hints,start/16000))
     }
     postMessage({result:{chunks,text:chunks.map(x=>x.text).join(' ')}})
   }catch(e){postMessage({error:e.message||String(e)})}

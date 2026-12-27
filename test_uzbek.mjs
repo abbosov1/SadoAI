@@ -20,6 +20,9 @@ test('A region can resolve an acoustic tie but cannot insert unsupported words',
   assert.equal(decodeCTC(logits(t,r),r.length,t).text,'kaldim')
   const region=spokenTerms('khorezm')
   assert.equal(decodeCTC(logits(t,r),r.length,t,region).text,'galdim')
+  r[0].g=-.8
+  assert.equal(decodeCTC(logits(t,r),r.length,t,region).text,'kaldim')
+  assert.equal(decodeCTC(logits(t,r),r.length,t,[],8,['galdim']).text,'galdim')
   r[0].g=-10
   assert.equal(decodeCTC(logits(t,r),r.length,t,region).text,'kaldim')
   assert.equal(suggestions('Galdim.', 'khorezm',''),'Keldim.')

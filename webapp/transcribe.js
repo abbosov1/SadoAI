@@ -146,9 +146,16 @@ el('uzModel').onchange=()=>{
   const model=el('uzModel').value
   el('regionHint').textContent=model==='native'
     ?'Whisper Turbo · Xorazm tanlansa alohida Xorazm modeli yuklanadi. Toshkent va Farg‘onada umumiy o‘zbekcha model ishlaydi. Birinchi yuklash bir necha GB.'
-    :model==='large'?'GigaAM 600M · ko‘proq xotira kerak. Kompyuter tavsiya etiladi. Sekinlashsa Ovoz STT’ni tanlang.'
+    :model==='large'?'GigaAM 600M · 592 MB. Sheva va atamalarni hisobga oladi. Xotira kam bo‘lsa, Ovoz STT’ni tanlang.'
     :model!=='whisper'?'Ovoz STT sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.'
     :'Whisper’da sheva tanlovi faqat tahrir takliflarini o‘zgartiradi. Ism va atamalar modelga uzatiladi.'
+}
+// Only suggest the larger initial download on a capable desktop. The visitor
+// can still switch before any model is fetched.
+if(!localMode&&navigator.deviceMemory>=8&&navigator.hardwareConcurrency>=6&&
+    matchMedia('(min-width:900px)').matches&&!navigator.connection?.saveData){
+  el('uzModel').value='large'
+  el('uzModel').dispatchEvent(new Event('change'))
 }
 installNative()
 el('secondModel').onclick=()=>{
@@ -185,8 +192,8 @@ function recognizer(signal){
   }
   if(uz&&el('uzModel').value!=='whisper'){
     const large=el('uzModel').value==='large'
-    const terms=spokenTerms(el('region').value,el('terms').value)
-    return (arr,show)=>modelJob(large?'giga-600':'ovoz-stt',large?'./ovoz-asr.mjs?size=600':'./ovoz-asr.mjs',{arr,denoise,context,terms},signal,show,[arr.buffer])
+    const terms=spokenTerms(el('region').value),hints=spokenTerms('',el('terms').value)
+    return (arr,show)=>modelJob(large?'giga-600':'ovoz-stt',large?'./ovoz-asr.mjs?size=600':'./ovoz-asr.mjs',{arr,denoise,context,terms,hints},signal,show,[arr.buffer])
   }
   return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
     {arr,lang,base,denoise,context},signal,show,[arr.buffer])

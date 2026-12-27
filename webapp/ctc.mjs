@@ -3,24 +3,27 @@
 const minus=-Infinity
 const add=(a,b)=>a===minus?b:b===minus?a:Math.max(a,b)+Math.log1p(Math.exp(-Math.abs(a-b)))
 const fold=s=>s.toLowerCase().normalize('NFC').replace(/[ʻʼ’‘'\x60]/gu,"'")
-function biasTerms(items){
+function biasTerms(items,scale){
   const prefixes=new Set(),words=new Set()
   for(const word of fold(items.join(' ').slice(0,3000)).split(/[^a-z']+/u)){
     if(word.length<3||word.length>36)continue
     words.add(word)
     for(let i=2;i<=word.length;i++)prefixes.add(word.slice(0,i))
   }
-  const bonus=word=>words.has(word)?1.35:prefixes.has(word)?Math.min(.88,word.length*.13):0
+  const bonus=word=>scale*(words.has(word)?1.35:prefixes.has(word)?Math.min(.88,word.length*.13):0)
   return (text,ch)=>{
     const prev=fold(text.slice(-38)).match(/[a-z']+$/u)?.[0]||''
     if(!/[a-z']/i.test(fold(ch)))return words.has(prev)?0:-bonus(prev)
     return bonus(prev+fold(ch))-bonus(prev)
   }
 }
-export function decodeCTC(values,frames,tokens,terms=[],width=8){
+export function decodeCTC(values,frames,tokens,terms=[],width=8,hints=[]){
   const blank=tokens.length,stride=blank+1
   if(!Number.isInteger(frames)||frames<=0||stride*frames>values.length)throw Error('Tanish modeli noto‘g‘ri natija berdi.')
-  const bonus=terms.length?biasTerms(terms):()=>0
+  // A supplied spelling is more specific than a generic regional hint.
+  const regional=terms.length?biasTerms(terms,.30):()=>0
+  const explicit=hints.length?biasTerms(hints,1):()=>0
+  const bonus=(text,ch)=>regional(text,ch)+explicit(text,ch)
   const item=(text,last)=>({text,last,b:minus,n:minus,vb:minus,vn:minus,pb:null,pn:null})
   let beam=[{...item('',blank),b:0,vb:0,score:0}]
   for(let f=0;f<frames;f++){
