@@ -1,5 +1,20 @@
 # Loyiha yangiliklari
 
+## 2026-12-27 · Farg‘ona va Xorazmdan o‘qib berilgan matnlar
+
+[UzbekVoice sinovida](https://github.com/abbosov1/SadoAI/actions/runs/52072411071) har hududdan 12 xil ishtirokchining bittadan yozuvi olindi. [Manba](https://huggingface.co/datasets/DavronSherbaev/uzbekvoice-filtered) bo‘yicha hudud gapiruvchiga tegishli. Yozuvlarda adabiy matn o‘qiladi. Bu kichik tanlama erkin suhbatdagi sheva shakllarini, bir hududning barcha vakillarini yoki yangi so‘zlarni tanish darajasini o‘lchamaydi. Ma’lumotlar modellarning o‘qitish to‘plamiga kirgan-kirmagani noma’lum.
+
+| Model | Farg‘ona, 80 so‘z | Xorazm, 70 so‘z |
+| --- | ---: | ---: |
+| Ovoz STT 220M | 4 xato · 5,00% | 2 xato · 2,86% |
+| GigaAM 600M | 2 xato · 2,50% | 2 xato · 2,86% |
+| Umumiy Whisper Turbo | 15 xato · 18,75% | 7 xato · 10,00% |
+| Xorazm Whisper Turbo | sinovga kiritilmadi | 29 xato · 41,43% |
+
+Brauzerdagi ikkala model bilan ham hudud tanlanganda va umumiy rejimda jami so‘z xatolari soni bir xil chiqdi. Mahalliy sahifada adabiy matn va erkin sheva uchun tanlov tushuntirildi. Xatolar tahrirgacha bo‘lgan natijadan hisoblandi. [Sinovni takrorlash](WEB.md#regional-uzbekvoice-checks) uchun GitHub Actions ichidan “Regional Uzbek speech”ni ishga tushiring. Yozuv va gapiruvchining identifikatori hisobotga kirmaydi.
+
+`bash start-local.sh --check` ikki tanish modeli va Nilufar ovozini tekshiradi. Har bir satrda hisoblashni bajargan qurilma, audio va hisoblash davomiyligi, RTF va CUDA ishlaganda PyTorch ajratgan maksimal GPU xotirasi chiqadi. [Avtomatik tekshiruv](https://github.com/abbosov1/SadoAI/actions/runs/52072547217) CPU’da bajarildi. Sinov serverida 3,69 soniyali namuna uchun umumiy Turbo 17,27 soniya, Xorazm Turbo 17,11 soniya sarfladi. OmniVoice 2,16 soniyalik ovozni 104 soniyada yaratdi. Bu bir martalik CPU o‘lchovi. GPU tezligi va xotirasi har bir qurilmada alohida o‘lchanadi. Bu buyruq qurilma sinovi, sheva bahosi esa yuqoridagi alohida tajribadan olingan.
+
 ## 2026-12-27 · O‘zbekcha talaffuz, shevalar va mahalliy studiya
 
 [Demoda](https://huggingface.co/spaces/abbosov/sadoai) “Bugun soat 14:05 da uchrashamiz. Jami 15 kg olma oldim.” matnini avval “Tabiiy”, keyin “Oldingi ovoz” bilan tinglang. Talaffuz oynasida soat, sana, o‘lchov va qisqartmalarni tekshiring. Ovoz TTS uchun to‘rtta uslub pauza, tezlik va ohangni boshqaradi. Jumlalar balandligi nutq bor qismlarga qarab tekislanadi. Uchta qisqa matnni Ovoz STT bilan qayta tanishda oldingi ovozda 2/27, tabiiy uslubda 0/27 so‘z xatosi chiqdi. Bu natija tinglovchining tabiiylik bahosini bermaydi. [Ovoz sinovi](https://github.com/abbosov1/SadoAI/actions/runs/52065329438).
