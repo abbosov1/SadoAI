@@ -47,6 +47,17 @@ class StudioChecks(unittest.TestCase):
             invalid = client.post("/api/normalize", json={"text":"hello","lang":"invalid"})
             self.assertEqual(invalid.status_code, 422)
 
+    def test_clone_permissions(self):
+        api.app.dependency_overrides[api.get_current_user] = lambda: {"role":"user","id":7}
+        try:
+            with TestClient(api.app) as client:
+                for extra, code in (({},422),({"consent":"true","save_to_bank":"true"},403)):
+                    result = client.post("/api/clone", data={"ref_text":"Salom","target_text":"Yangi",**extra},
+                                         files={"audio":("speech.wav",b"invalid","audio/wav")})
+                    self.assertEqual(result.status_code,code)
+        finally:
+            api.app.dependency_overrides.pop(api.get_current_user,None)
+
     def test_audio(self):
         wav, sr = asyncio.run(api._uploaded_audio(sample(), 2))
         self.assertEqual(sr, 24000)

@@ -59,6 +59,12 @@ class Service(unittest.TestCase):
                 wav=await engine.speak("Salom, do‘stlar!","uz")
                 self.assertEqual(wav[:4],b"RIFF")
                 self.assertGreater(len(wav),1000)
+                sample=Path(__file__).resolve().parents[1]/"webapp"/"en.wav"
+                result=await engine.hear({"name":"english.wav","mimeType":"audio/wav","buffer":sample.read_bytes()},"en")
+                self.assertIn("train",result["text"].lower())
+                self.assertIn(" --> ",result["srt"])
+                answer=await engine.translate("Bugun Toshkentda havo yaxshi.","uz","en")
+                self.assertTrue(answer.strip())
         asyncio.run(verify())
 
 

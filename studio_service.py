@@ -286,5 +286,7 @@ async def main():
 
 if __name__=="__main__":
     try:asyncio.run(main())
+    except httpx.HTTPError:
+        raise SystemExit("Telegram bilan bog‘lanib bo‘lmadi. Tarmoq va bot sozlamalarini tekshiring.") from None
     except (KeyboardInterrupt,PermissionError) as exc:
         print(str(exc))
