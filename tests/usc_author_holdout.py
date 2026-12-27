@@ -37,6 +37,14 @@ PCM_HASHES = {
 MODEL_KEYS = {"ovoz": "ovoz-220m", "large": "giga-600m"}
 MODEL_REVISIONS = {"ovoz": "2296a867195b541cb369fcd71593b19cf5879f29",
                    "large": "b53434a0b06418831dbc1cec73d6b851054f593d"}
+CACHE_NAME = "sado-ovoz-asr-v1"
+ONE_TIME_BRANCH = "refs/heads/dot/usc-author-holdout-20261227"
+MODEL_CACHE_URLS = (
+    *(f"https://huggingface.co/ali10x/ovoz-stt-v1-220m/resolve/{MODEL_REVISIONS['ovoz']}/onnx/{name}"
+      for name in ("tokens.json", "features.onnx", "ctc.int8.onnx")),
+    *(f"https://huggingface.co/Alex13/sherpa-onnx-gigaam-uzbek-600m/resolve/{MODEL_REVISIONS['large']}/{name}"
+      for name in ("tokens.txt", "model.int8.onnx")),
+)
 
 
 def get_bytes(url, ceiling, timeout=60):
@@ -121,7 +129,7 @@ def load_samples():
         return list(pool.map(one, PCM_HASHES))
 
 
-def evaluate(page, url, model, samples):
+def evaluate(page, url, model, samples, *, aggregate_only=False, timeout_ms=240000):
     page.goto(url, wait_until="domcontentloaded")
     page.select_option("#audioLang", "uz")
     page.select_option("#uzModel", model)
@@ -129,11 +137,12 @@ def evaluate(page, url, model, samples):
     page.fill("#context", "")
     page.uncheck("#denoise")
     scores = []
+    timings = []
     for ordinal, (pcm, gold, seconds) in enumerate(samples, 1):
         page.set_input_files("#clip", {"name": "sample.wav", "mimeType": "audio/wav", "buffer": pcm})
         started = time.monotonic()
         page.click("#transcribe")
-        page.wait_for_function("() => !document.querySelector('#transcribe').disabled", timeout=240000)
+        page.wait_for_function("() => !document.querySelector('#transcribe').disabled", timeout=timeout_ms)
         elapsed = time.monotonic() - started
         if MODEL_KEYS[model] not in page.inner_text("#recognizedBy"):
             raise RuntimeError("Expected model was not confirmed by the actual UI")
@@ -142,12 +151,51 @@ def evaluate(page, url, model, samples):
             return measure(ref,document.querySelector('#script').value)
         }""", gold)
         scores.append(stat)
-        print("Clip", model, ordinal, "audio_s", round(seconds, 3), "elapsed_s", round(elapsed, 2),
-              "words", stat["total"], "edits", stat["edits"], flush=True)
+        timings.append(elapsed)
+        if not aggregate_only:
+            print("Clip", model, ordinal, "audio_s", round(seconds, 3), "elapsed_s", round(elapsed, 2),
+                  "words", stat["total"], "edits", stat["edits"], flush=True)
     counts = {k: sum(x[k] for x in scores) for k in ("total", "edits", "substitutions", "deletions", "insertions")}
     if counts["total"] <= 0 or len(scores) != len(samples):
         raise RuntimeError("Incomplete paired sample")
-    print("Completed", model, len(scores), counts, "WER_percent", round(100*counts["edits"]/counts["total"], 2), flush=True)
+    print("Completed", model, len(scores), counts, "WER_percent", round(100*counts["edits"]/counts["total"], 2),
+          "total_audio_s", round(sum(x[2] for x in samples), 3), "total_elapsed_s", round(sum(timings), 2), flush=True)
+
+
+def requested(env):
+    """Manual dispatch is default-off; temporary marker works only on one review branch."""
+    event = env.get("GITHUB_EVENT_NAME")
+    if event == "workflow_dispatch":
+        return env.get("SADO_USC_WORKFLOW_INPUT", "").lower() == "true"
+    return (event == "push" and env.get("GITHUB_REF") == ONE_TIME_BRANCH
+            and env.get("SADO_USC_BRANCH_OPT_IN", "").lower() == "true")
+
+
+def run_cached_pair(page, url, *, loader=load_samples, evaluator=evaluate):
+    """Opt-in CI probe reuses the voice-quality page; never downloads model weights again."""
+    present = page.evaluate("""async ({name,urls}) => {
+        const cache=await caches.open(name)
+        return (await Promise.all(urls.map(async u=>Boolean(await cache.match(u))))).every(Boolean)
+    }""", {"name": CACHE_NAME, "urls": list(MODEL_CACHE_URLS)})
+    if not present:
+        raise RuntimeError("Author-test diagnostic skipped: existing model cache incomplete; no extra download")
+    samples = loader()
+    if len(samples) != len(PCM_HASHES):
+        raise RuntimeError("Incomplete author-test source verification")
+    # CacheStorage is local to this page's origin/context. Disallow network fallback
+    # for these exact model URLs, even if a cached file is corrupted or evicted.
+    block = lambda route: route.abort()
+    registered = []
+    try:
+        for asset in MODEL_CACHE_URLS:
+            page.context.route(asset, block)
+            registered.append(asset)
+        for model in MODEL_KEYS:
+            evaluator(page, url, model, samples, aggregate_only=True, timeout_ms=90000)
+    finally:
+        for asset in registered:
+            page.context.unroute(asset, block)
+    print("PAIR COMPLETE: cached-model read-speech diagnostic; no model fetch permitted.", flush=True)
 
 
 def main():

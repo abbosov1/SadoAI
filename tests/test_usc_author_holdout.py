@@ -28,5 +28,60 @@ class USCAuthorHoldoutTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "offset"):
                 holdout.verify_sample(27, author, {"row_idx": 28, "row": viewer["row"]}, pcm)
 
+    def test_optional_diagnostic_never_runs_regular_push_or_pr(self):
+        self.assertFalse(holdout.requested({}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main",
+                                            "SADO_USC_BRANCH_OPT_IN": "true"}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": holdout.ONE_TIME_BRANCH,
+                                            "SADO_USC_BRANCH_OPT_IN": "true"}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": holdout.ONE_TIME_BRANCH}))
+        self.assertTrue(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": holdout.ONE_TIME_BRANCH,
+                                           "SADO_USC_BRANCH_OPT_IN": "true"}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch"}))
+        self.assertTrue(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch", "SADO_USC_WORKFLOW_INPUT": "true"}))
+
+    def test_cached_probe_missing_cache_stops_before_source_and_inference(self):
+        class MissingPage:
+            def evaluate(self, _js, _args): return False
+        def fail(*args, **kwargs):
+            self.fail("Work started with missing cache")
+        with self.assertRaisesRegex(RuntimeError, "cache incomplete"):
+            holdout.run_cached_pair(MissingPage(), "http://127.0.0.1", loader=fail, evaluator=fail)
+
+    def test_cached_probe_blocks_all_model_urls_and_cleans_routes(self):
+        class Context:
+            def __init__(self): self.blocked = {}
+            def route(self, asset, handler): self.blocked[asset] = handler
+            def unroute(self, asset, handler):
+                assert self.blocked[asset] is handler
+                del self.blocked[asset]
+        class Page:
+            def __init__(self): self.context = Context()
+            def evaluate(self, _js, args):
+                assert args["name"] == holdout.CACHE_NAME
+                assert set(args["urls"]) == set(holdout.MODEL_CACHE_URLS)
+                return True
+        page = Page()
+        seen = []
+        def eval_mock(p, url, model, samples, **kwargs):
+            self.assertEqual(set(p.context.blocked), set(holdout.MODEL_CACHE_URLS))
+            self.assertTrue(kwargs["aggregate_only"])
+            self.assertEqual(kwargs["timeout_ms"], 90000)
+            seen.append(model)
+        holdout.run_cached_pair(page, "http://127.0.0.1", loader=lambda: [None]*3, evaluator=eval_mock)
+        self.assertEqual(seen, ["ovoz", "large"])
+        self.assertFalse(page.context.blocked)
+
+    def test_cached_probe_failure_still_unroutes_models(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        ctx = SimpleNamespace(route=Mock(), unroute=Mock())
+        page = SimpleNamespace(context=ctx, evaluate=lambda *_: True)
+        with self.assertRaisesRegex(RuntimeError, "expected failure"):
+            holdout.run_cached_pair(page, "http://127.0.0.1", loader=lambda: [None]*3,
+                evaluator=lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("expected failure")))
+        self.assertEqual(ctx.route.call_count, len(holdout.MODEL_CACHE_URLS))
+        self.assertEqual(ctx.unroute.call_count, len(holdout.MODEL_CACHE_URLS))
+
 if __name__ == "__main__":
     unittest.main()

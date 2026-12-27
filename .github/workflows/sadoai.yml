@@ -1,5 +1,13 @@
 name: SadoAI checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      usc_author_holdout:
+        description: Run the three-row USC author-test diagnostic using already cached models
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -26,6 +34,9 @@ jobs:
           python tests/api_smoke.py
       - name: Browser integration
         if: hashFiles('tests/browser_smoke.py') != ''
+        env:
+          SADO_USC_WORKFLOW_INPUT: ${{ inputs.usc_author_holdout }}
+          SADO_USC_BRANCH_OPT_IN: ${{ contains(github.event.head_commit.message, '[run-usc-author-holdout]') }}
         run: |
           python -m pip install playwright reportlab
           python serve_web.py --prepare

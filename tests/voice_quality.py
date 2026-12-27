@@ -1,5 +1,6 @@
 """Generate and recognize original test sentences through the public UI."""
 from io import BytesIO
+import os
 from pathlib import Path
 import sys
 import threading
@@ -109,7 +110,11 @@ if __name__=='__main__':
         try:
             url=f"http://127.0.0.1:{server.server_port}/"
             check_defaults(browser,url)
-            run(browser.new_page(viewport={"width":390,"height":844}),url)
+            page=browser.new_page(viewport={"width":390,"height":844})
+            run(page,url)
+            from usc_author_holdout import requested, run_cached_pair
+            if requested(os.environ):
+                run_cached_pair(page,url)
         finally:
             browser.close()
             server.shutdown()
