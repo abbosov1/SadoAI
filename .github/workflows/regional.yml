@@ -1,0 +1,30 @@
+name: Regional Uzbek speech
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/region-eval-20261227']
+    paths: ['tests/regional_speech.py', '.github/workflows/regional.yml']
+permissions:
+  contents: read
+jobs:
+  regional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [ovoz, large, uz, khorezm]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install local CPU models
+        if: matrix.model == 'uz' || matrix.model == 'khorezm'
+        run: |
+          ./start-local.sh --device cpu --help
+          echo "$PWD/.venv-sado-cpu/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install --quiet pyarrow scipy soundfile playwright
+      - run: python tests/regional_speech.py ${{ matrix.model }} --device cpu
