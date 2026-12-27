@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 import os
 import threading
+import time
 from urllib.parse import unquote, urlsplit
 import webbrowser
 
@@ -100,10 +101,68 @@ def server_for(models,port):
     return server
 
 
+def check_device(models):
+    """Time native inference with a fixed public recording and a generated voice."""
+    import math
+    import numpy as np
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    from serve_web import materialize
+
+    materialize("uz.wav", check=True)
+    audio, rate = sf.read(ROOT / "uz.wav", dtype="float32", always_2d=True)
+    factor = math.gcd(rate, 16000)
+    signal = resample_poly(audio.mean(axis=1), 16000 // factor, rate // factor)
+    pcm = signal.astype("<f4").tobytes()
+    cuda = models.torch.cuda
+    print("Qurilma", models.status()["device"], flush=True)
+    if models.device == "cuda":
+        free, total = cuda.mem_get_info()
+        print(f"GPU bo‘sh {free//2**20} MiB / {total//2**20} MiB", flush=True)
+    elif cuda.is_available():
+        print("CUDA mavjud, lekin CPU tanlandi. GPU xotirasi va --device parametrini tekshiring.")
+    else:
+        print("Bu muhitda CUDA ishlamayapti. Sinov CPU’da bajariladi.")
+
+    for key in ("uz", "khorezm", "voice"):
+        models.clear()
+        gpu = models.device == "cuda"
+        if gpu:
+            cuda.reset_peak_memory_stats()
+        print("Model yuklanmoqda", key, flush=True)
+        models.execute(models.load, key)
+        if models.device == "cuda":
+            cuda.synchronize()
+        started = time.perf_counter()
+        if key == "voice":
+            data = models.execute(models.speak, "Bugun Samarqandda havo juda yaxshi.",
+                                  "nilufar_uz", 1.0, 32)
+        else:
+            data = models.execute(models.hear, pcm, "khorezm" if key == "khorezm" else "general")
+        if models.device == "cuda":
+            cuda.synchronize()
+        elapsed = time.perf_counter() - started
+        if key == "voice":
+            sound, sr = sf.read(BytesIO(data))
+            if sr != 24000 or not np.isfinite(sound).all() or len(sound) < sr or not np.any(sound):
+                raise RuntimeError("Sinov ovozi yaroqsiz")
+            seconds = len(sound) / sr
+        else:
+            if not data["text"].strip():
+                raise RuntimeError("Namunadan nutq topilmadi")
+            seconds = len(signal) / 16000
+        peak = f" · GPU {cuda.max_memory_allocated()/2**20:.0f} MiB" if gpu else ""
+        fallback = " · GPU xotirasi yetmadi, CPU ishladi" if gpu and models.fallback else ""
+        print(f"Device {key} · {models.status()['device']} · {seconds:.2f} s audio · "
+              f"{elapsed:.2f} s hisoblash · RTF {elapsed/seconds:.2f}{peak}{fallback}", flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--device",choices=["auto","cpu","cuda"],default="auto")
-    parser.add_argument("--prepare",action="store_true")
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument("--prepare",action="store_true")
+    modes.add_argument("--check",action="store_true",help="Sinov audiosi bilan tezlik va GPU xotirasini o‘lchash")
     parser.add_argument("--no-open",action="store_true")
     parser.add_argument("--port",type=int,default=int(os.getenv("PORT","8913")))
     opts=parser.parse_args()
@@ -116,6 +175,9 @@ def main():
             materialize(name,check=True)
         return
     models=LocalModels(opts.device)
+    if opts.check:
+        check_device(models)
+        return
     with server_for(models,opts.port) as server:
         url=f"http://127.0.0.1:{server.server_port}/"
         print("SadoAI",models.status()["device"],url,flush=True)

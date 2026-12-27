@@ -1,10 +1,25 @@
 name: Native Uzbek studio
 on:
   workflow_dispatch:
+  push:
+    branches: ['codex/region-eval-20261227']
+    paths: ['local_studio.py']
 permissions:
   contents: read
 jobs:
+  device:
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: ./start-local.sh --device cpu --check
   native:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
