@@ -42,16 +42,17 @@ class Engine:
     @contextlib.asynccontextmanager
     async def run(self):
         from playwright.async_api import async_playwright
-        with ThreadingHTTPServer(("127.0.0.1",0),Site) as server, async_playwright() as pw:
+        async with async_playwright() as pw, contextlib.AsyncExitStack() as stack:
+            server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1",0),Site))
             self.base = "http://127.0.0.1:%s/" % server.server_port
             threading.Thread(target=server.serve_forever,daemon=True).start()
+            stack.callback(server.shutdown)
             browser = await pw.chromium.launch(channel=os.getenv("SADO_BROWSER") or None, headless=True)
             self.context = await browser.new_context(accept_downloads=True)
             try:
                 yield self
             finally:
                 await browser.close()
-                server.shutdown()
 
     @contextlib.asynccontextmanager
     async def page(self):
