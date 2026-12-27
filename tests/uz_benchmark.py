@@ -102,7 +102,8 @@ if __name__ == '__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel="chrome")
         try:
-            for mode in ('./ovoz-asr.mjs','./uz-asr.js'):
+            choices=('./ovoz-asr.mjs','./ovoz-asr.mjs?size=600','./uz-asr.js')
+            for mode in (choices[1:2] if os.environ.get('LARGE_ONLY')=='1' else choices):
                 page=browser.new_page()
                 evaluate(page,f"http://127.0.0.1:{server.server_port}/",mode,samples)
                 page.close()

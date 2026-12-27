@@ -18,7 +18,7 @@ export function spokenUz(raw,dictionary=''){
       const parsed=new Date(Date.UTC(+y,+m-1,+d))
       return parsed.getUTCMonth()===+m-1&&parsed.getUTCDate()===+d?d+'.'+m+'.'+y:s
     })
-    .replace(/\b([01]?\d|2[0-3]):0([1-9])(?=\b|da|dan|ga)/g,'$1 nol $2')
+    .replace(/\b([01]?\d|2[0-3]):0([1-9])(?=\b|da|dan|ga)/g,'$1, nol $2')
     .replace(/([0-9])\s*°\s*[CС](?!\p{L})/gu,'$1 daraja selsiy')
     .replace(/(\d)\s*(km\/soat|km\/h|m\/s|km²|m²|m³|km|mm|kg|sm|ml|mg|kVt|m|g|l)(?!\p{L})/gu,(_,n,u)=>n+' '+units[u])
     .replace(/(\d)\s*[–—]\s*(?=\d)/gu,'$1 dan ')

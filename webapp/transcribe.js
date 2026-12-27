@@ -126,7 +126,7 @@ window.addEventListener('pagehide',()=>{
 })
 
 el('uzModel').onchange=()=>{
-  el('regionHint').textContent=el('uzModel').value==='ovoz'
+  el('regionHint').textContent=el('uzModel').value!=='whisper'
     ?'Ovoz STT sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.'
     :'Whisper’da sheva tanlovi faqat tahrir takliflarini o‘zgartiradi. Ism va atamalar modelga uzatiladi.'
 }
@@ -146,9 +146,10 @@ el('transcribe').onclick=()=>task(async signal=>{
 function recognizer(signal){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked,context=el('context').value.trim()
-  if(uz&&el('uzModel').value==='ovoz'){
+  if(uz&&el('uzModel').value!=='whisper'){
+    const large=el('uzModel').value==='large'
     const terms=spokenTerms(el('region').value,el('terms').value)
-    return (arr,show)=>modelJob('ovoz-stt','./ovoz-asr.mjs',{arr,denoise,context,terms},signal,show,[arr.buffer])
+    return (arr,show)=>modelJob(large?'giga-600':'ovoz-stt',large?'./ovoz-asr.mjs?size=600':'./ovoz-asr.mjs',{arr,denoise,context,terms},signal,show,[arr.buffer])
   }
   return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
     {arr,lang,base,denoise,context},signal,show,[arr.buffer])
@@ -160,9 +161,9 @@ function accept(result,seconds){
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
   resetTranscript()
-  const ovoz=uz&&el('uzModel').value==='ovoz'
+  const ovoz=uz&&el('uzModel').value!=='whisper'
   const dialect=el('region').value
-  const source=ovoz?'ovoz-220m'+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
+  const source=ovoz?(el('uzModel').value==='large'?'giga-600m':'ovoz-220m')+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
   original={text,lang,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
   offerCues(srt)
   editor.value=text
