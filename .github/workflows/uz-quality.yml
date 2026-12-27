@@ -1,9 +1,6 @@
 name: Uzbek speech evaluation
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/uz-speech-quality-20261227']
-    paths: ['tests/uz_benchmark.py']
 permissions:
   contents: read
 jobs:

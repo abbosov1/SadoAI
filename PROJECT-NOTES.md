@@ -1,5 +1,25 @@
 # Loyiha yangiliklari
 
+## 2026-12-27 · O‘zbekcha talaffuz, shevalar va mahalliy studiya
+
+[Demoda](https://huggingface.co/spaces/abbosov/sadoai) “Bugun soat 14:05 da uchrashamiz. Jami 15 kg olma oldim.” matnini avval “Tabiiy”, keyin “Oldingi ovoz” bilan tinglang. Talaffuz oynasida soat, sana, o‘lchov va qisqartmalarni tekshiring. Ovoz TTS uchun to‘rtta uslub pauza, tezlik va ohangni boshqaradi. Jumlalar balandligi nutq bor qismlarga qarab tekislanadi. Uchta qisqa matnni Ovoz STT bilan qayta tanishda oldingi ovozda 2/27, tabiiy uslubda 0/27 so‘z xatosi chiqdi. Bu natija tinglovchining tabiiylik bahosini bermaydi. [Ovoz sinovi](https://github.com/abbosov1/SadoAI/actions/runs/52065329438).
+
+O‘zbekcha namunani Ovoz STT bilan tanib, “GigaAM bilan solishtirish” tugmasini bosing. “Samarqandga” ikkala modelda ham to‘g‘ri chiqdi. Ovoz STT 20 dB sun’iy shovqinda ham 0/5 xato qildi. Katta ekranli, brauzeri kamida 8 GB xotira va 6 mantiqiy yadro ko‘rsatgan qurilmada trafikni tejash o‘chiq bo‘lsa avval GigaAM taklif qilinadi. Boshqa qurilmalarda yengil Ovoz STT tanlanadi. Yuklash tanish boshlanganda amalga oshadi. Ikkala modelda ham Toshkent, Farg‘ona yoki Xorazm so‘zlari yaqin variantlar orasida tanlashga yordam berishi mumkin. Yozuvni tahrirlab, yangi so‘zlarni shu sahifadagi atamalarga ixtiyoriy qo‘shish mumkin. Xato hisobi asl transkripsiyani ishlatadi.
+
+[Sinov tartibi](WEB.md) bo‘yicha oltitadan yozuv, bir xil audio va imlo qoidalari bilan o‘lchandi. Jadvaldagi sonlar so‘z xatolari sonini bildiradi. Pastroq qiymat yaxshiroq.
+
+| Brauzer modeli | Toshkent podkasti, 213 so‘z | Shu podkast, Toshkent sozlamasi | FLEURS, 110 so‘z |
+| --- | ---: | ---: | ---: |
+| Ovoz STT 220M | 48 | 48 | 15 |
+| GigaAM 600M | 47 | 47 | 13 |
+| Whisper Small, avvalgi model | 175 | — | 48 |
+
+[Avvalgi model bilan juft sinov](https://github.com/abbosov1/SadoAI/actions/runs/52064314156) ham ayni manbalar va tanlash tartibidan foydalandi. GigaAM bilan FLEURS dagi so‘z xatosi 43,64% dan 11,82% ga, Toshkent podkastida esa avtomatik matnga nisbatan 82,16% dan 22,07% ga tushdi.
+
+[Toshkent podkasti](https://huggingface.co/datasets/islomov/podcasts_tashkent_dialect_youtube_uzbek_speech_dataset) uchun matn avtomatik tayyorlangan. [FLEURS](https://huggingface.co/datasets/google/fleurs) o‘zbekcha sinov bo‘limidan olindi. [Ilk tekshiruvda](https://github.com/abbosov1/SadoAI/actions/runs/52065939298) Toshkent sozlamasi Ovoz STT xatosini 48 dan 49 ga oshirdi. Hududiy so‘zlarga berilgan vazn pasaytirildi, foydalanuvchi kiritgan atamalar kuchliroq ta’sir qiladi. [Takroriy sinov](https://github.com/abbosov1/SadoAI/actions/runs/52066316925). Kichik tanlama sozlashda ham ishlatilgan. Natijalar barcha shevalarga tatbiq qilinmaydi. Farg‘ona va Xorazm bo‘yicha yetarli tekshirilgan audio yo‘q.
+
+Ubuntu’da `bash start-local.sh` buyrug‘ini bajaring. Nilufar yoki Jasur bilan 32 qadamni, nutqda mahalliy Whisper Turbo bilan “Xorazm”ni sinang. Mahalliy rejimda faqat Xorazm uchun alohida sheva modeli bor. Toshkent va Farg‘ona uchun umumiy Turbo yoki brauzerdagi ikki model ishlaydi. [CPU’da haqiqiy modellar tekshirildi](https://github.com/abbosov1/SadoAI/actions/runs/52065870676). OmniVoice 24 kHz WAV yaratdi. Umumiy Turbo namuna manzilini xato yozdi. [Mahalliy interfeys sinovi](https://github.com/abbosov1/SadoAI/actions/runs/52065870671) sun’iy GPU xotira xatosidan so‘ng CPU’da qayta ishlashni ham qamraydi. Haqiqiy CUDA qurilmasida tezlik o‘lchanmagan. OmniVoice og‘irliklari faqat notijoriy foydalanish uchun.
+
 ## 2026-12-27 · Hujjat, jonli nutq va ovoz tembri
 
 [Demo](https://abbosov-sadoai.static.hf.space/) da matnli PDF, DOCX, TXT, MD yoki SRT ni oching. “Bugun Toshkentdan Samarqandga boramiz” jumlasini odatiy ovoz bilan, keyin erkak yoki ayol tembri bilan tinglang. OpenVoice V2 o‘z ovozingizdan 3–12 soniyalik ruxsatli namuna qabul qiladi. Muvaffaqiyatli sintezdan keyin namuna va rozilik maydoni tozalanadi. Tembr almashish 240 belgigacha. Tarjimani oddiy ovozda tinglashda eski 220 belgi chegarasi olib tashlandi. Natija sun’iy va talaffuz xato bo‘lishi mumkin.

@@ -1,9 +1,6 @@
 name: Native Uzbek studio
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/uz-speech-quality-20261227']
-    paths: ['start-local.sh','local_studio.py']
 permissions:
   contents: read
 jobs:

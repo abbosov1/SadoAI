@@ -11,6 +11,19 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from serve_web import Site, ThreadingHTTPServer
 
 
+def check_defaults(browser,url):
+    for width,ram,expected in [(390,8,"ovoz"),(1400,4,"ovoz"),(1400,8,"large")]:
+        p=browser.new_page(viewport={"width":width,"height":850})
+        p.add_init_script(f"""Object.defineProperty(navigator,'deviceMemory',{{value:{ram}}})
+            Object.defineProperty(navigator,'hardwareConcurrency',{{value:8}})""")
+        p.goto(url,wait_until="load")
+        assert p.input_value("#uzModel")==expected
+        assert not p.locator("#voice option[value=jasur_uz]").count()
+        assert p.evaluate("document.body.scrollWidth")<=width
+        p.close()
+    print("PASS mobile and desktop model selection",flush=True)
+
+
 def run(p,url):
     p.goto(url,wait_until="domcontentloaded")
     p.wait_for_function("() => document.querySelector('#voice').options.length>0")
@@ -94,7 +107,9 @@ if __name__=='__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel="chrome")
         try:
-            run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}/")
+            url=f"http://127.0.0.1:{server.server_port}/"
+            check_defaults(browser,url)
+            run(browser.new_page(viewport={"width":390,"height":844}),url)
         finally:
             browser.close()
             server.shutdown()

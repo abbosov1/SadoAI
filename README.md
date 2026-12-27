@@ -18,6 +18,22 @@ pinned: false
 
 ---
 
+## O‘zbekcha nutq studiyasi · Ubuntu
+
+[Onlayn demo](https://huggingface.co/spaces/abbosov/sadoai) · [Sinovlar va cheklovlar](PROJECT-NOTES.md) · [API va Telegram](SERVICE.md)
+
+Kompyuterda loyiha papkasidan ishga tushiring. Python 3.12, `venv` va `curl` tavsiya etiladi. Dastlabki o‘rnatish va model yuklash uchun internet va bir necha GB bo‘sh joy kerak.
+
+```bash
+bash start-local.sh
+```
+
+Sahifa avtomatik ochiladi. Manzil `http://127.0.0.1:8913/`. Dastur alohida muhit yaratadi. NVIDIA aniqlansa PyTorch CUDA 12.8 paketlarini tanlaydi. Drayverni o‘zgartirmaydi. CUDA ishlamasa yoki bo‘sh GPU xotirasi 3000 MiB dan kam bo‘lsa, avtomatik rejim CPU’dan foydalanadi. GPU xotirasi hisoblash paytida tugasa, amal CPU’da qayta boshlanadi. Xotirani tejash uchun bir paytda bitta katta mahalliy model ishlaydi.
+
+- **Ovoz** uchun Nilufar yoki Jasur, 24 kHz [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) tanlang. 32 qadam bilan boshlang. 40 qadam ko‘proq vaqt talab qiladi. Model og‘irliklari CC BY-NC, faqat notijoriy foydalanish uchun. Matnni yaratishdan oldin talaffuzni tekshirish mumkin.
+- **Nutq** uchun mahalliy [Whisper Turbo Uzbek](https://huggingface.co/qirol4006/Whisper-3-turbo-uzbek) yoki Xorazm tanlanganda [Xorazm Turbo](https://huggingface.co/ruzikajon/xorazm-whisper-turbo) ishlaydi. Toshkent va Farg‘ona uchun Turbo umumiy modeldan foydalanadi. Ovoz STT va GigaAM brauzerda sheva hamda atamalarni inobatga oladi. Bir xil audioni boshqa model bilan solishtirish mumkin.
+- **Qo‘shimcha buyruqlar**. `bash start-local.sh --device cpu` GPU’siz ishlaydi. `bash start-local.sh --prepare` mahalliy modellar va veb-manifest fayllarini oldindan yuklab, dasturdan chiqadi. Brauzerning boshqa modellari birinchi foydalanishda internet so‘rashi mumkin. `Ctrl+C` serverni to‘xtatadi.
+
 ## Brauzerda ishga tushirish
 
 **27-dekabr.** [Hujjat, jonli diktovka va tembr tanlash](WEB.md) brauzerda ishlaydi. [Mahalliy API va Telegram bot](SERVICE.md) uchun alohida jarayon kerak.

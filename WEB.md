@@ -30,7 +30,11 @@ See [webapp/README.md](webapp/README.md) for deployment notes and credits.
 
 ## Browser speech recognition
 
-Choose the spoken language, then use a short audio file, the microphone, or a built-in example. Uzbek downloads about 288 MB for Whisper Small and runs in a dedicated worker. Use **Bekor qilish** to stop a long transcription. A short clip may need minutes on a laptop CPU. English and Russian default to Whisper Tiny. Whisper Base is optional and uses more memory. Original and edited SRT downloads are separate. Open the subtitle editor to correct individual segments while keeping their timestamps. The translation textbox is a separate draft. Uzbek times are approximate clip boundaries. Review names, numbers and places before using a transcript. The Uzbek example misrecognised the destination during testing.
+Choose the spoken language, then use a short audio file, the microphone, or a built-in example. The Uzbek selector offers Ovoz STT (about 235 MB), GigaAM (592 MB) and Whisper Small (288 MB). The first two use an eight-path CTC decoder and frame-based approximate caption timing. Downloads start on use. The browser suggests GigaAM at widths of at least 900 px with at least 8 GB of reported device memory, six logical cores and no data saver. Otherwise it suggests Ovoz STT. Browser memory estimates are coarse. Use Ovoz STT on smaller devices. Model switches release the previous worker. Use **Bekor qilish** to stop a long transcription. A short clip may need minutes on a laptop CPU. English and Russian default to Whisper Tiny. Whisper Base is optional and uses more memory. Original and edited SRT downloads are separate. Open the subtitle editor to correct individual segments while keeping their timestamps. The translation textbox is a separate draft. Whisper times are approximate clip boundaries. Check names and places by replaying the audio. Changing models on the same file keeps the previous text and reference visible for comparison. Review edits can add new words to the current page’s context only when requested. A reload clears the vocabulary. WER uses the original prediction.
+
+For native inference run `bash start-local.sh` on Ubuntu, then use the loopback URL it prints. The desktop server explicitly enables two OmniVoice presets and Whisper Turbo. It routes only their requests to a local Python process. When switching to native mode the browser releases the previous model worker. The public demo never probes the desktop server. Stopping a native request cancels the browser wait, but an already-running inference can finish in the background. Do not expose this server through a public proxy.
+
+Natural, calm, expressive and news reading styles control sentence timing, pace and loudness. The Ovoz synthesizer also adjusts pitch. Use the pronunciation preview and a dictionary such as `SadoAI=sado ey ay`. Compare against the original reading on short passages. A successful transcription of generated audio measures intelligibility through one recognizer, not perceived realism.
 
 The optional NLLB translation downloads over 600 MB on first use. NLLB and Russian MMS are for non-commercial use in this demo. See the linked model cards in the deployment notes.
 
@@ -44,6 +48,8 @@ node --test test_*.mjs
 python -m pip install fastapi python-multipart httpx pandas librosa soundfile 'numpy<2' playwright reportlab
 python tests/api_smoke.py
 python serve_web.py --prepare
+python tests/native_smoke.py
+python tests/voice_quality.py
 SADO_MODELS=1 SADO_BROWSER=chrome python tests/service_smoke.py
 SADO_MODELS=1 python tests/browser_smoke.py
 ```
@@ -55,3 +61,9 @@ The Chrome check uses a simulated microphone at a 390 px viewport. It generates 
 With permission, reserve a separate speaker set before tuning. Include distinct accents, places, dates and numbers recorded in quiet and noisy settings. Choose the actual condition in the WER panel and enter an independent reference. Use the same number spelling and normalization policy across recordings. Each recognition counts once. A new recognition of the same file counts as another trial. Export the group totals before reloading. For listening tests, keep a separate randomized sample order and have independent listeners rate clarity and naturalness on the 1–5 scale. Export ratings before reloading. The app does not pool results across listeners.
 
 The optional background noise filter uses overlapping 32 ms windows. It estimates stationary noise from quieter frames in the same recording. This can attenuate faint speech. Check both versions before making edits. The WER export separates filtered runs by the model suffix `-filter`. The browser test reports `filtered` for the same 20 dB mixture.
+
+## Paired Uzbek evaluation
+
+Run **Uzbek speech evaluation** in GitHub Actions for the two CTC models. The local equivalent requires Chrome, Playwright, pyarrow, numpy, scipy and soundfile. Run `python serve_web.py --prepare`, then `UZ_MODELS=ovoz,large python tests/uz_benchmark.py`. Set `UZ_MODELS=whisper` separately for the slower baseline. Each group uses the first six decodable examples of 2–25 seconds at fixed revisions of [Uzbek FLEURS](https://huggingface.co/datasets/google/fleurs) and [Tashkent podcasts](https://huggingface.co/datasets/islomov/podcasts_tashkent_dialect_youtube_uzbek_speech_dataset). The latter uses machine transcripts and is also repeated with Tashkent bias. The script logs counts only. Measure word edits divided by reference words after case, punctuation and apostrophe normalization. Small samples used in development are unsuitable for population accuracy claims.
+
+Run **Native Uzbek studio** for real CPU inference. The separate `tests/native_smoke.py` uses fixtures to check the browser, local HTTP boundaries, chunking and recovery from a simulated CUDA allocation error. No CUDA hardware is required for these tests.

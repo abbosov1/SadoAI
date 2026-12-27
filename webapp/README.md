@@ -19,7 +19,11 @@ New text can be synthesized locally in all three languages. The selectable voice
 * Russian uses the [Xenova quantized ONNX conversion](https://huggingface.co/Xenova/mms-tts-rus) of [Meta MMS Russian](https://huggingface.co/facebook/mms-tts-rus), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). This demo is for non-commercial use. The vocabulary is from the same revision. Playback rate changes the pitch of Russian audio.
 * ONNX Runtime Web is distributed under MIT. See the license files in voice/. Weights are fetched from pinned upstream revisions on demand for Russian and Uzbek.
 
-Uzbek ASR uses [Whisper Small Uzbek INT8](https://huggingface.co/Saidakbar01/whisper-small-uz-onnx-int8) with approximate phrase timing. English and Russian ASR use [Whisper tiny](https://huggingface.co/Xenova/whisper-tiny). Optional translation uses [NLLB-200](https://huggingface.co/Xenova/nllb-200-distilled-600M) for noncommercial research under CC BY-NC 4.0. Browser runtime by Transformers.js.
+Uzbek recognition offers [Ovoz STT 220M](https://huggingface.co/ali10x/ovoz-stt-v1-220m) (Apache-2.0, 235 MB) and [GigaAM Uzbek 600M](https://huggingface.co/Alex13/sherpa-onnx-gigaam-uzbek-600m) (MIT, 592 MB). Both run on the visitor’s device. Switch to Ovoz STT if memory is limited. Optional Tashkent, Fergana or Khorezm words influence close alternatives. These are user-selected hints and can introduce errors. Check names and proposed spelling changes before accepting them. Comparing a second model preserves the previous result. Only the visible context field is updated when you choose to reuse corrected words.
+
+For Uzbek synthesis, preview dates, numbers and abbreviations before generating. Choose a reading style or compare the previous voice settings. The [Ubuntu studio](https://github.com/abbosov1/SadoAI#readme) additionally supports local Whisper Turbo, a separate Khorezm checkpoint and two OmniVoice presets. These require the local launcher.
+
+Other recognition options include [Whisper Small Uzbek INT8](https://huggingface.co/Saidakbar01/whisper-small-uz-onnx-int8) with approximate phrase timing. English and Russian ASR use [Whisper tiny](https://huggingface.co/Xenova/whisper-tiny). Optional translation uses [NLLB-200](https://huggingface.co/Xenova/nllb-200-distilled-600M) for noncommercial research under CC BY-NC 4.0. Browser runtime by Transformers.js.
 
 ## Speech studio
 
