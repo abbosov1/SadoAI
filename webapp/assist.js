@@ -87,7 +87,7 @@ for(const f of document.querySelectorAll('input[type=file]:not([hidden])')){
   listen.append(action('Tarjimani nusxalash',()=>copy(get('#translated').value)),action('Ovozga o‘tkazish',()=>{
    const v=get('#translated').value.trim()
    if(!v)return toast('Avval matnni tarjima qiling.')
-   if(v.length>220)return toast('Ovoz uchun 220 belgigacha tarjima tanlang.')
+   if(v.length>12000)return toast('Ovoz uchun 12 000 belgigacha tarjima tanlang.')
    get('#lang').value={uzn_Latn:'uz',eng_Latn:'en',rus_Cyrl:'ru'}[get('#to').value]
    get('#lang').dispatchEvent(new Event('change'));get('#text').value=v;get('#text').dispatchEvent(new Event('input'));get('#text').focus();get('#tts').scrollIntoView()
   }))

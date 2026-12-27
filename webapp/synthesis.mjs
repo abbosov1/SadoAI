@@ -112,6 +112,12 @@ $('go').onclick=()=>task(async signal=>{
   const player=document.createElement('audio'),a=node('a','WAV faylini yuklab olish ↓')
   player.controls=true;player.src=url;a.href=url;a.download='sadoai-'+lang+(transfer?'-synthetic':'')+'.wav'
   $('out').append(player,a);status(transfer?'Sun’iy ovoz tayyor.':'Audio tayyor.')
+  if(clone){
+    $('reference').value=''
+    $('consent').checked=false
+    const label=$('reference').closest('.dropzone')?.querySelector('.fileLabel')
+    if(label)label.textContent='Fayl tanlang yoki shu yerga tashlang'
+  }
   serial++
   $('listening').hidden=false
   $('clarity').value=$('natural').value=$('ratingStatus').textContent=''

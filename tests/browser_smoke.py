@@ -123,6 +123,7 @@ def exercise(page, base):
     page.wait_for_function("() => !document.querySelector('#go').disabled",timeout=240000)
     print("Studio reference",page.inner_text("#status"),flush=True)
     assert page.locator("#out audio").count() == 1
+    assert not page.input_value("#reference") and not page.is_checked("#consent")
     page.click("#forget")
     assert page.input_value("#reference") == "" and not page.is_checked("#consent")
     page.select_option("#voice","uz")
@@ -196,6 +197,9 @@ def exercise(page, base):
                             print("Studio context",page.input_value("#script"),flush=True)
                             assert page.input_value("#script").strip()
                 else:
+                    page.evaluate("() => document.querySelector('#translated').value='long translation '.repeat(20).trim()")
+                    page.get_by_text("Ovozga o‘tkazish",exact=True).click()
+                    assert page.input_value("#text") == ("long translation "*20).strip()
                     page.fill("#script","New sentence")
                     assert not page.input_value("#translated")
         except Exception as exc:
