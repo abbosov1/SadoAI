@@ -48,3 +48,12 @@ export function summary(rows){
   }
   return [...groups.values()]
 }
+
+// A separate written-number check preserves historical WER normalization.
+// Compare literal digits only; words such as "sakkiz" need human review.
+export function writtenNumberReview(reference,prediction){
+  const literals=text=>Array.from(text.normalize('NFC').replace(/−/gu,'-')
+    .matchAll(/(?<![\p{L}\p{N}])(?:[+\-]\s*)?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?:\s*%)?/gu),m=>m[0].replace(/\s+/gu,''))
+  const expected=literals(reference), actual=literals(prediction)
+  return {expected,actual,differ:expected.length!==actual.length||expected.some((value,i)=>value!==actual[i])}
+}

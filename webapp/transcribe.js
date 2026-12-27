@@ -1,7 +1,7 @@
 import {localMode,localRequest,installNative} from './native.mjs'
 import {suppressNoise} from './denoise.mjs'
 import {save} from './tools.js'
-import {measure,summary} from './quality.mjs'
+import {measure,summary,writtenNumberReview} from './quality.mjs'
 import {transcribeFile,dictate,liveLocal} from './stream.mjs'
 import {installReader} from './documents.mjs'
 import {installGlossary,spokenTerms,learnContext} from './words.mjs'
@@ -299,6 +299,8 @@ el('qualityRun').onclick=()=>{
     el('qualityScore').textContent=(original?'Asl transkripsiya':'Qo‘lda yozilgan matn')+
       ' · WER '+(edits*100/total).toFixed(2)+'% · '+edits+' / '+total+' so‘z. Almashtirilgan '+
       substitutions+', tushib qolgan '+deletions+', ortiqcha '+insertions+'.'
+    const numberCheck=writtenNumberReview(el('gold').value,original?.text??editor.value)
+    if(numberCheck.differ)el('qualityScore').textContent+=' · Raqamlar yozuvi farq qiladi. Son, ishora, foiz va vaqtni audio bilan tekshiring (so‘z bilan yozilgan sonlar avtomatik tenglashtirilmaydi).'
   }catch(e){el('qualityScore').textContent=e.message}
 }
 report()
