@@ -17,5 +17,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install --quiet onnx
-      - run: python tests/uz_assets.py
+      - run: python -m pip install --quiet pyarrow numpy scipy soundfile playwright
+      - run: python serve_web.py --prepare
+      - run: python tests/uz_benchmark.py
