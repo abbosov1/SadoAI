@@ -168,9 +168,9 @@ def create_app(engine,key):
     @app.post("/v1/transcribe")
     async def transcribe(audio:UploadFile=File(...),lang:Lang=Form("uz"),
                          context:str=Form("",max_length=160),region:Region=Form("general"),
-                         model:Literal["ovoz","whisper"]=Form("ovoz")):
-        if region!="general" and (lang!="uz" or model!="ovoz"):
-            raise HTTPException(422,"Sheva uchun o‘zbekcha Ovoz STT modelini tanlang.")
+                         model:Literal["ovoz","large","whisper"]=Form("ovoz")):
+        if region!="general" and (lang!="uz" or model=="whisper"):
+            raise HTTPException(422,"Sheva uchun Ovoz STT yoki GigaAM modelini tanlang.")
         return await engine.hear(await uploaded(audio,30),lang,context,region,model)
 
     @app.post("/v1/translate")

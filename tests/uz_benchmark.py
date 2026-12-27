@@ -56,9 +56,10 @@ def load_samples(group):
 def evaluate(page, url, mode, sets):
     page.goto(url, wait_until="domcontentloaded")
     page.wait_for_function("() => document.querySelector('#voice').options.length>0")
-    page.evaluate("""mode => {
+    page.evaluate("""async mode => {
+        const {spokenTerms}=await import('./words.mjs')
         const worker=new Worker(mode,{type:'module'})
-        window.score=async gold=>{
+        window.score=async ([gold,region])=>{
             const {measure}=await import('./quality.mjs')
             const {transcribeFile}=await import('./stream.mjs')
             const started=performance.now()
@@ -68,23 +69,26 @@ def evaluate(page, url, mode, sets):
                     if(data.error)reject(Error(data.error))
                     if(data.result)resolve(data.result)
                 }
-                worker.postMessage({arr},[arr.buffer])
+                worker.postMessage({arr,terms:spokenTerms(region)},[arr.buffer])
             })
             const {result}=await transcribeFile(document.querySelector('#clip').files[0],recognize,new AbortController().signal,()=>{})
             const {edits,total}=measure(gold,result.text)
             return [edits,total,Math.round(performance.now()-started)]
         }
     }""", mode)
-    for group, samples in sets.items():
+    cases=[(group,'',items) for group,items in sets.items()]
+    if 'podcast' in sets and 'ovoz-asr' in mode:
+        cases.append(('podcast','tashkent',sets['podcast']))
+    for group, region, samples in cases:
         errors = words = elapsed = 0
         for i, (pcm, gold) in enumerate(samples):
             page.set_input_files("#clip", {"name":"sample.wav","mimeType":"audio/wav","buffer":pcm})
-            e, n, ms = page.evaluate("gold => window.score(gold)", gold)
+            e, n, ms = page.evaluate("args => window.score(args)", [gold,region])
             errors += e
             words += n
             elapsed += ms
-            print("Result", mode, group, i, e, n, ms, flush=True)
-        print("Bench", mode, group, len(samples), errors, words,
+            print("Result", mode, group, region or "general", i, e, n, ms, flush=True)
+        print("Bench", mode, group, region or "general", len(samples), errors, words,
               round(100*errors/words, 2), elapsed, flush=True)
 
 
@@ -102,8 +106,9 @@ if __name__ == '__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel="chrome")
         try:
-            choices=('./ovoz-asr.mjs','./ovoz-asr.mjs?size=600','./uz-asr.js')
-            for mode in (choices[1:2] if os.environ.get('LARGE_ONLY')=='1' else choices):
+            choices={'ovoz':'./ovoz-asr.mjs','large':'./ovoz-asr.mjs?size=600','whisper':'./uz-asr.js'}
+            for key in os.getenv('UZ_MODELS','ovoz,large,whisper').split(','):
+                mode=choices[key]
                 page=browser.new_page()
                 evaluate(page,f"http://127.0.0.1:{server.server_port}/",mode,samples)
                 page.close()
