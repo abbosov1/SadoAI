@@ -20,12 +20,27 @@ export function windows(a,rate=16000,span=60){
 export function appendResult(out,result,start,seconds){
   const items=result.chunks?.filter(c=>c.text?.trim())||[]
   if(!items.length&&result.text?.trim())items.push({text:result.text.trim(),timestamp:[0,seconds]})
+  const cues=[]
+  let previous=Math.round(start*1000)
   for(const [i,c] of items.entries()){
     const [a,b]=c.timestamp||[]
     const from=Number.isFinite(a)?Math.max(0,Math.min(a,seconds)):seconds*i/items.length
     const to=Number.isFinite(b)?Math.min(b,seconds):items[i+1]?.timestamp?.[0]??seconds
-    out.push({timestamp:[start+from,start+Math.max(from,Math.min(seconds,to))],text:c.text.trim()})
+    const timestamp=[start+from,start+Math.max(from,Math.min(seconds,to))]
+    // Use the SRT export's millisecond precision and non-overlap rule.
+    const begin=Math.max(previous,Math.round(timestamp[0]*1000))
+    const end=Math.round(timestamp[1]*1000)
+    if(!(end>begin)){
+      // A bad timestamp (e.g. Whisper padding clamped both endpoints to zero)
+      // must not discard the valid cue times from other recognition windows.
+      // Keep every word from this window in one approximate, bounded cue.
+      out.push({timestamp:[start,start+seconds],text:items.map(x=>x.text.trim()).join(' ')})
+      return
+    }
+    cues.push({timestamp,text:c.text.trim()})
+    previous=end
   }
+  out.push(...cues)
 }
 export async function transcribeFile(blob,recognize,signal,progress){
   if(!blob.size||blob.size>250*1024*1024)throw Error('250 MB gacha fayl tanlang.')
