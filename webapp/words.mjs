@@ -98,3 +98,18 @@ export function installGlossary(){
     el('previewWords').textContent='';el('adoptWords').hidden=true
   })
 }
+
+// Explicit, session-only vocabulary hints. Never include unrelated numeric data.
+export function learnContext(before, after, current=''){
+  const words=text=>text.match(/[\p{L}]+(?:[‘’ʻʼ'\x60][\p{L}]+)*[‘’ʻʼ'\x60]?/gu)||[]
+  const known=new Set([...words(before),...words(current)].map(key))
+  let value=current.trim()
+  for(const word of words(after)){
+    if(known.has(key(word))||word.length<3||word.length>32)continue
+    const next=value?value+', '+word:word
+    if(next.length>160)continue
+    known.add(key(word))
+    value=next
+  }
+  return value
+}

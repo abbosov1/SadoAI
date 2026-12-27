@@ -65,3 +65,10 @@ test('Level matching suppresses clicks, prevents clipping and retains quiet cons
   assert.throws(()=>levelVoice(new Float32Array(1200)))
   assert.throws(()=>levelVoice(new Float32Array([NaN])))
 })
+
+import {learnContext} from './webapp/words.mjs'
+test('edited vocabulary keeps names and apostrophes without duplicates or numbers',()=>{
+  assert.equal(learnContext("Salom, O'zbekman!",'Salom O‘zbekman, Xiva XIVA 123.','Qo‘qon'),'Qo‘qon, Xiva')
+  assert.equal(learnContext('Samarkanga','Samarqandga keldik'),'Samarqandga, keldik')
+  assert.equal(learnContext('','uzunroq','a'.repeat(158)),'a'.repeat(158))
+})

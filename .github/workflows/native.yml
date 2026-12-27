@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['codex/uz-speech-quality-20261227']
-    paths: ['tests/local_models.py','native_models.py','requirements-native.txt','.github/workflows/native.yml']
+    paths: ['start-local.sh','local_studio.py']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install --quiet -r requirements-native.txt
-      - run: python -c "from serve_web import materialize;materialize('uz.wav')"
-      - run: python tests/local_models.py ${{ matrix.checkpoint }}
+      - run: ./start-local.sh --device cpu --help
+      - run: .venv-sado-cpu/bin/python -c "from serve_web import materialize;materialize('uz.wav')"
+      - run: .venv-sado-cpu/bin/python tests/local_models.py ${{ matrix.checkpoint }}

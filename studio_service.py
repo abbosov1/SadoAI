@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 from serve_web import Site, ThreadingHTTPServer
 
 Lang = Literal["uz", "ru", "en"]
+Style = Literal["natural","calm","story","news","original"]
+Region = Literal["general","tashkent","fergana","khorezm"]
 LANG = {"uz":"uzn_Latn","en":"eng_Latn","ru":"rus_Cyrl"}
 VOICES = {"uz":"uz","ru":"ru","en":"af_heart"}
 
@@ -26,6 +28,7 @@ VOICES = {"uz":"uz","ru":"ru","en":"af_heart"}
 class Text(BaseModel):
     text: str = Field(min_length=1, max_length=12000)
     lang: Lang = "uz"
+    style: Style = "natural"
     voice: Literal["default","man","woman"] = "default"
 
 
@@ -75,13 +78,15 @@ class Engine:
         await p.click("#"+button)
         await p.wait_for_function("id => !document.getElementById(id).disabled",arg=button,timeout=900000)
 
-    async def speak(self,text,lang,voice="default",ref=None):
+    async def speak(self,text,lang,voice="default",ref=None,style="natural"):
         if not text.strip() or lang not in LANG or len(text)>12000:
             raise HTTPException(422,"Matn va tilni tekshiring.")
         if (ref or (voice!="default" and lang!="en")) and len(text)>240:
             raise HTTPException(422,"Tembrni moslash uchun 240 belgi chegarasi bor.")
         async with self.page() as p:
             await p.select_option("#lang",lang)
+            if lang=="uz":
+                await p.select_option("#delivery",style)
             preset = VOICES[lang] if voice=="default" else voice
             if lang=="en" and voice!="default":
                 preset = "am_michael" if voice=="man" else "af_heart"
@@ -98,9 +103,12 @@ class Engine:
             path = await (await download.value).path()
             return path.read_bytes()
 
-    async def hear(self,audio,lang,context=""):
+    async def hear(self,audio,lang,context="",region="general",model="ovoz"):
         async with self.page() as p:
             await p.select_option("#audioLang",lang)
+            if lang=="uz":
+                await p.select_option("#uzModel",model)
+                await p.select_option("#region",region if region!="general" else "")
             if context and lang=="uz":
                 await p.fill("#context",context)
             await p.set_input_files("#clip",audio)
@@ -146,7 +154,7 @@ def create_app(engine,key):
 
     @app.post("/v1/speech")
     async def speech(payload:Text):
-        wav=await engine.speak(payload.text,payload.lang,payload.voice)
+        wav=await engine.speak(payload.text,payload.lang,payload.voice,style=payload.style)
         return Response(wav,media_type="audio/wav")
 
     @app.post("/v1/clone")
@@ -159,8 +167,11 @@ def create_app(engine,key):
 
     @app.post("/v1/transcribe")
     async def transcribe(audio:UploadFile=File(...),lang:Lang=Form("uz"),
-                         context:str=Form("",max_length=160)):
-        return await engine.hear(await uploaded(audio,30),lang,context)
+                         context:str=Form("",max_length=160),region:Region=Form("general"),
+                         model:Literal["ovoz","whisper"]=Form("ovoz")):
+        if region!="general" and (lang!="uz" or model!="ovoz"):
+            raise HTTPException(422,"Sheva uchun o‘zbekcha Ovoz STT modelini tanlang.")
+        return await engine.hear(await uploaded(audio,30),lang,context,region,model)
 
     @app.post("/v1/translate")
     async def translate(payload:Translation):
@@ -169,6 +180,7 @@ def create_app(engine,key):
 
 
 HELP=("SadoAI · /uz matn, /ru текст, /en text — WAV. Tilni tanlash uchun /lang uz. "
+      "Sheva uchun /region tashkent, fergana, khorezm yoki general. "
       "Ovozli xabar yuborsangiz matnga aylantiraman. Tarjima uchun /to en matn. "
       "Xabarlar Telegram va bot ishlayotgan kompyuter orqali o‘tadi. Maxfiy ma’lumot yubormang.")
 
@@ -180,6 +192,7 @@ class Bot:
         self.files="https://api.telegram.org/file/bot"+token+"/"
         self.permitted=permitted
         self.lang={}
+        self.regions={}
 
     async def call(self,method,files=None,**data):
         response=await self.client.post(self.base+method,data=data,files=files)
@@ -212,11 +225,15 @@ class Bot:
             audio=await self.client.get(self.files+meta["file_path"])
             audio.raise_for_status()
             answer=await self.engine.hear({"name":"message.ogg","buffer":audio.content,
-                "mimeType":clip.get("mime_type","audio/ogg")},lang)
+                "mimeType":clip.get("mime_type","audio/ogg")},lang,region=self.regions.get(cid,"general") if lang=="uz" else "general")
             for start in range(0,len(answer["text"]),3500):
                 await reply(answer["text"][start:start+3500])
             return
         cmd,_,value=text.partition(" ")
+        if cmd=="/region" and value in ("general","tashkent","fergana","khorezm"):
+            self.lang[cid]="uz"
+            self.regions[cid]=value
+            return await reply("O‘zbekcha · "+value)
         if cmd=="/lang" and value in LANG:
             self.lang[cid]=value
             return await reply("Til · "+value)

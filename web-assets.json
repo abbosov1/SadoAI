@@ -20,6 +20,7 @@
     "kokoro.web.js",
     "language.mjs",
     "narration.mjs",
+    "native.mjs",
     "ort-wasm-simd-threaded.jsep.mjs",
     "ort-wasm-simd-threaded.jsep.wasm",
     "ovoz-asr.mjs",

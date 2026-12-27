@@ -36,3 +36,6 @@ models/
 Thumbs.db
 .vscode/
 .idea/
+
+# Isolated local speech runtime
+.venv-sado-*/

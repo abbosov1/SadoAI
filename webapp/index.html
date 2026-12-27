@@ -17,6 +17,8 @@
 <div id="readingOptions">
 <label for="delivery">O‘qish uslubi</label>
 <select id="delivery"><option value="natural">Tabiiy</option><option value="calm">Sokin</option><option value="story">Ifodali</option><option value="news">Yangiliklar</option><option value="original">Oldingi ovoz · taqqoslash</option></select>
+<div id="nativeOptions" hidden><label>Sintez qadamlari<select id="steps"><option value="16">16 · tezkor</option><option value="24">24 · muvozanatli</option><option selected value="32">32 · studiya</option><option value="40">40 · batafsil</option></select></label>
+<small>OmniVoice · CC BY-NC. Namunaviy ovozlar, faqat notijoriy foydalanish uchun. Birinchi yuklash bir necha GB.</small></div>
 <details id="sayAs"><summary>Talaffuzni sozlash</summary>
 <label>So‘z va uning o‘qilishi · 30 qatorgacha<textarea id="pronounce" rows="2" maxlength="1600" placeholder="SadoAI=sado ey ay"></textarea></label>
 <button type="button" id="sayPreview">Qanday o‘qilishini ko‘rish</button><output id="spokenPreview"></output>
@@ -59,8 +61,10 @@
 <output id="dictation" aria-live="polite"></output></details>
 <label for="script">Asl matn · tahrirlash mumkin</label><textarea rows="4" id="script" placeholder="Audio tanlang yoki tarjima uchun matn kiriting"></textarea>
 <div id="progress" role="status"></div><small id="recognizedBy"></small>
+<button id="useEdits" hidden>Tuzatilgan so‘zlarni keyingi tanishga qo‘shish</button>
+<details id="comparePrev" hidden><summary>Avvalgi natija bilan solishtirish</summary><small id="previousModel"></small><p id="previousText"></p></details>
 <details id="glossary"><summary>Sheva va shaxsiy lug‘at</summary>
-<small>Avval sheva yoki shaxsiy lug‘atni tanlang. Ovoz STT teng kelgan variantlarda chap tomondagi so‘zni ham inobatga oladi. O‘ng tomondagi yozuvni faqat siz tasdiqlaysiz. Asl matn va WER saqlanadi.</small>
+<small>Avval sheva yoki shaxsiy lug‘atni tanlang. Ovoz STT va GigaAM teng kelgan variantlarda chap tomondagi so‘zni ham inobatga oladi. O‘ng tomondagi yozuvni faqat siz tasdiqlaysiz. Asl matn va WER saqlanadi.</small>
 
 <label>Har qatorga bittadan · 60 tagacha<textarea id="terms" rows="2" placeholder="kevotti=kelyapti" maxlength="3000"></textarea></label>
 <button id="reviewText">Ism va so‘z takliflarini ko‘rish</button><p id="previewWords"></p>

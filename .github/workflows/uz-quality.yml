@@ -1,9 +1,6 @@
 name: Uzbek speech evaluation
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/uz-speech-quality-20261227']
-    paths: ['tests/uz_assets.py','tests/uz_benchmark.py','.github/workflows/uz-quality.yml']
 permissions:
   contents: read
 jobs:
@@ -20,5 +17,3 @@ jobs:
       - run: python -m pip install --quiet pyarrow numpy scipy soundfile playwright
       - run: python serve_web.py --prepare
       - run: python tests/uz_benchmark.py
-        env:
-          LARGE_ONLY: ${{ github.event_name == 'push' && '1' || '0' }}

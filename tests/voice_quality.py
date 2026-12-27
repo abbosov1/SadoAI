@@ -68,7 +68,13 @@ def run(p,url):
         p.wait_for_function("() => !document.querySelector('#transcribe').disabled",timeout=120000)
         assert region in p.inner_text('#recognizedBy'),p.inner_text('#progress')
         assert p.input_value('#script').strip()
+    assert p.is_visible('#comparePrev') and p.inner_text('#previousText')
+    p.fill('#script',p.input_value('#script')+' Qibray Qibray')
+    p.click('#useEdits')
+    assert p.input_value('#context')=='Qibray'
+    p.fill('#context','')
     p.click('#sampleAudio')
+    assert not p.is_visible('#comparePrev') and not p.is_visible('#useEdits')
     p.select_option('#region','')
     p.select_option('#uzModel','large')
     p.click('#transcribe')

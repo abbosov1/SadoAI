@@ -1,8 +1,10 @@
+import {localMode,localRequest,installNative} from './native.mjs'
+import {suppressNoise} from './denoise.mjs'
 import {save} from './tools.js'
 import {measure,summary} from './quality.mjs'
 import {transcribeFile,dictate,liveLocal} from './stream.mjs'
 import {installReader} from './documents.mjs'
-import {installGlossary,spokenTerms} from './words.mjs'
+import {installGlossary,spokenTerms,learnContext} from './words.mjs'
 import {subtitles} from './audio.mjs'
 import {modelJob,task} from './engine.mjs'
 
@@ -18,6 +20,8 @@ function resetTranslation(){
 function resetTranscript(){
   el('adoptWords').hidden=true;el('previewWords').textContent=''
   original=null
+  el('comparePrev').hidden=el('useEdits').hidden=true
+  el('previousModel').textContent=el('previousText').textContent=''
   el('recognizedBy').textContent=''
   editor.value=''
   resetTranslation()
@@ -86,7 +90,19 @@ language.onchange=()=>{
     el('to').value=language.value==='en'?'uzn_Latn':'eng_Latn'
   msg('Asl til o‘zgardi. Zarur bo‘lsa, audioni qayta tahlil qiling.')
 }
-editor.oninput=()=>{resetTranslation();el('qualityScore').textContent=''}
+function updateEdits(){
+  el('useEdits').hidden=original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
+}
+el('useEdits').onclick=()=>{
+  if(original?.lang!=='uz'||language.value!=='uz')return
+  const field=el('context'), updated=learnContext(original.text,editor.value,field.value)
+  if(updated===field.value.trim())return msg('Yangi so‘z topilmadi yoki atamalar maydoni to‘ldi.')
+  field.value=updated
+  field.dispatchEvent(new Event('input'))
+  msg('Shu sahifadagi keyingi tanish uchun atamalar yangilandi. Ularni yuqorida tahrirlashingiz mumkin.')
+}
+editor.oninput=()=>{resetTranslation();updateEdits();el('qualityScore').textContent=''}
+language.addEventListener('change',updateEdits)
 el('to').onchange=resetTranslation
 
 el('mic').onclick=async()=>{
@@ -126,10 +142,14 @@ window.addEventListener('pagehide',()=>{
 })
 
 el('uzModel').onchange=()=>{
-  el('regionHint').textContent=el('uzModel').value!=='whisper'
-    ?'Ovoz STT sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.'
+  const model=el('uzModel').value
+  el('regionHint').textContent=model==='native'
+    ?'Whisper Turbo · Xorazm tanlansa alohida Xorazm modeli yuklanadi. Toshkent va Farg‘onada umumiy o‘zbekcha model ishlaydi. Birinchi yuklash bir necha GB.'
+    :model==='large'?'GigaAM 600M · ko‘proq xotira kerak. Kompyuter tavsiya etiladi. Sekinlashsa Ovoz STT’ni tanlang.'
+    :model!=='whisper'?'Ovoz STT sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.'
     :'Whisper’da sheva tanlovi faqat tahrir takliflarini o‘zgartiradi. Ism va atamalar modelga uzatiladi.'
 }
+installNative()
 el('transcribe').onclick=()=>task(async signal=>{
   const lang=language.value
   let data=file
@@ -140,12 +160,21 @@ el('transcribe').onclick=()=>task(async signal=>{
   }
   msg('Audio ochilmoqda…')
   const {result,seconds}=await transcribeFile(data,recognizer(signal),signal,msg)
-  accept(result,seconds)
+  accept(result,seconds,true)
 },el('stopUz'),msg)
 
 function recognizer(signal){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked,context=el('context').value.trim()
+  if(uz&&localMode&&el('uzModel').value==='native'){
+    const region=el('region').value||'general'
+    return async (arr,show)=>{
+      show('Mahalliy Whisper Turbo · birinchi yuklash bir necha daqiqa olishi mumkin…')
+      const result=await localRequest('hear',denoise?suppressNoise(arr):arr,signal,{region,context})
+      if(result.fallback)document.querySelector('.local-info').textContent='GPU xotirasi yetmadi. Davomi CPU’da ishlaydi.'
+      return result
+    }
+  }
   if(uz&&el('uzModel').value!=='whisper'){
     const large=el('uzModel').value==='large'
     const terms=spokenTerms(el('region').value,el('terms').value)
@@ -154,17 +183,27 @@ function recognizer(signal){
   return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
     {arr,lang,base,denoise,context},signal,show,[arr.buffer])
 }
-function accept(result,seconds){
+function accept(result,seconds,fromFile=false){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked
   const text=result?.text?.trim()
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
+  const same=fromFile&&original?.fromFile&&original.lang===lang
+  const previous=same?original:null, draft=editor.value, reference=el('gold').value
   resetTranscript()
+  if(previous){
+    el('gold').value=reference
+    el('comparePrev').hidden=false
+    el('comparePrev').open=true
+    el('previousModel').textContent=previous.model
+    el('previousText').textContent=previous.text+(draft!==previous.text&&draft.trim()?'\n\nTahriringiz · '+draft:'')
+  }
   const ovoz=uz&&el('uzModel').value!=='whisper'
   const dialect=el('region').value
-  const source=ovoz?(el('uzModel').value==='large'?'giga-600m':'ovoz-220m')+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
-  original={text,lang,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
+  const native=uz&&el('uzModel').value==='native'
+  const source=native?(dialect==='khorezm'?'turbo-khorezm':'turbo-uz'):ovoz?(el('uzModel').value==='large'?'giga-600m':'ovoz-220m')+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
+  original={text,lang,fromFile,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
   offerCues(srt)
   editor.value=text
   el('recognizedBy').textContent='Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'

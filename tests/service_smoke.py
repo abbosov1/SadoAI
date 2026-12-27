@@ -33,6 +33,8 @@ class Service(unittest.TestCase):
             engine.translate.assert_awaited_once_with("Hello","en","uz")
             await bot.handle({"chat":chat,"text":"/uz Qalaysiz?"})
             engine.speak.assert_awaited_with("Qalaysiz?","uz")
+            await bot.handle({"chat":chat,"text":"/region fergana"})
+            self.assertEqual((bot.lang[12],bot.regions[12]),("uz","fergana"))
         asyncio.run(scenario())
 
     def test_service(self):
@@ -50,6 +52,11 @@ class Service(unittest.TestCase):
             self.assertEqual(c.post("/v1/clone",files=clip,data={"text":"Hello"}).status_code,422)
             self.assertEqual(c.post("/v1/clone",files=clip,data={"text":"Hello","consent":"true"}).content,b"RIFF")
             self.assertEqual(c.post("/v1/transcribe",files=clip).json()["text"],"hello")
+            self.assertEqual(c.post("/v1/transcribe",files=clip,data={"region":"khorezm"}).status_code,200)
+            self.assertEqual(engine.hear.await_args.args[3:],("khorezm","ovoz"))
+            self.assertEqual(c.post("/v1/transcribe",files=clip,data={"region":"tashkent","lang":"en"}).status_code,422)
+            self.assertEqual(c.post("/v1/speech",json={"text":"Salom","style":"calm"}).status_code,200)
+            self.assertEqual(engine.speak.await_args.kwargs["style"],"calm")
             self.assertEqual(c.post("/v1/translate",json={"text":"Salom"}).json()["text"],"hello")
 
     @unittest.skipUnless(os.environ.get("SADO_MODELS")=="1","needs browser assets")

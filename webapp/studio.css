@@ -49,3 +49,5 @@ body.lab{background:#f1f4f8;color:#17203b;--line:#dce2ef;--ink:#17203b}
 .lab .desk #spokenPreview:not(:empty),.lab .desk #previewWords:not(:empty){max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .lab .desk #regionHint{display:block;margin-bottom:10px}
 .lab .desk .speech-options label{min-width:0}
+.lab .local-info{margin:18px 0;padding:14px 18px;border-radius:15px;background:#123d42;color:white;font-size:14px;line-height:1.6}
+#previousText{white-space:pre-wrap;overflow-wrap:anywhere}

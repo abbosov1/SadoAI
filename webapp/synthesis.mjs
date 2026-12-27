@@ -1,3 +1,4 @@
+import {localMode,localRequest} from './native.mjs'
 import {readingPlan} from './narration.mjs'
 import {passages,decodeMono,combine,encodeWav} from './studio.mjs'
 import {task,release,modelJob} from './engine.mjs'
@@ -16,6 +17,8 @@ for(const [lang,label,engine,text] of samples){
  $('samples').append(card);
 }
 const voices={uz:[['uz','OvozAI · Ovoz v1']],ru:[['ru','Meta · MMS Russian']],en:[['af_heart','Kokoro · Heart'],['am_michael','Kokoro · Michael'],['bf_emma','Kokoro · Emma']]};
+if(localMode)voices.uz.unshift(['nilufar_uz','Nilufar · OmniVoice'],['jasur_uz','Jasur · OmniVoice'])
+const isStudio=id=>localMode&&['nilufar_uz','jasur_uz'].includes(id)
 for(const language of ['uz','ru']){
   voices[language].push(['woman','Ayol · Heart / OpenVoice'],['man','Erkak · Michael / OpenVoice'])
 }
@@ -48,6 +51,8 @@ function language(){
 $('lang').onchange=language
 function selectTone(){
   const mode=$('voice').value
+  $('nativeOptions').hidden=!isStudio(mode)
+  $('hint').textContent=isStudio(mode)?'OmniVoice · 24 kHz · dastlabki sintez sekinroq. Yengil variant uchun OvozAI’ni tanlang.':hints[$('lang').value]
   $('toneBox').hidden=!['personal','man','woman'].includes(mode)
   $('ownVoice').hidden=mode!=='personal'
   $('consent').checked=false
@@ -57,7 +62,7 @@ function selectTone(){
 $('voice').onchange=selectTone
 $('reference').onchange=()=>{$('consent').checked=false;clearResult()}
 $('forget').onclick=selectTone
-for(const field of ['text','speed','voice','delivery','pronounce'])$(field).oninput=clearResult
+for(const field of ['text','speed','voice','delivery','pronounce','steps'])$(field).oninput=clearResult
 language()
 function planFor(text){
   return $('lang').value==='uz'&&$('delivery').value!=='original'
@@ -94,7 +99,7 @@ $('go').onclick=()=>task(async signal=>{
     if(reference.length<3*22050||reference.length>12*22050||!reference.some(x=>Math.abs(x)>.01))
       throw Error('3–12 soniya aniq nutq yozilgan fayl kerak.')
   }
-  status('Model tayyorlanmoqda… '+hints[lang])
+  status('Model tayyorlanmoqda… '+$('hint').textContent)
   const path=lang==='en'?'./english.mjs':'./voice/speech.mjs'
   const plan=planFor(text),style=lang==='uz'?$('delivery').value:'default'
   const parts=plan?plan.map(s=>s.text):passages(text,180),blobs=[]
@@ -102,8 +107,12 @@ $('go').onclick=()=>task(async signal=>{
   for(const [i,part] of parts.entries()){
     const show=msg=>status((parts.length>1?(i+1)+' / '+parts.length+' · ':'')+msg)
     show('Ovoz yaratilmoqda…')
-    const data=await modelJob('tts-'+lang,path,{lang,text:part,speed:speed*(plan?.[i].rate||1),voice:preset,shift:plan?.[i].shift,range:plan?.[i].range},signal,show)
+    const data=isStudio(voice)?await localRequest('speak',part,signal,{voice,speed:speed*(plan?.[i].rate||1),steps:Number($('steps').value)}):await modelJob('tts-'+lang,path,{lang,text:part,speed:speed*(plan?.[i].rate||1),voice:preset,shift:plan?.[i].shift,range:plan?.[i].range},signal,show)
     blobs.push(new Blob([data],{type:'audio/wav'}))
+  }
+  if(isStudio(voice)){
+    const device=await localRequest('status','',signal)
+    if(device.fallback)document.querySelector('.local-info').textContent='GPU xotirasi yetmadi. Davomi CPU’da ishlaydi.'
   }
   let blob=await combine(blobs,plan)
   if(transfer){

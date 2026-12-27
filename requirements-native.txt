@@ -1,6 +1,6 @@
 # Install matching torch + torchaudio wheels first (see start-local.sh).
 omnivoice==0.2.1
-transformers>=5.3,<5.6
+transformers==5.5.4
 accelerate>=1,<2
 soundfile>=0.12,<1
 numpy>=1.26,<3
