@@ -104,6 +104,7 @@ $('go').onclick=()=>task(async signal=>{
   const plan=planFor(text),style=lang==='uz'?$('delivery').value:'default'
   const parts=plan?plan.map(s=>s.text):passages(text,180),blobs=[]
   const preset=lang==='en'&&clone?'af_heart':voice
+  if(isStudio(voice))release()
   for(const [i,part] of parts.entries()){
     const show=msg=>status((parts.length>1?(i+1)+' / '+parts.length+' · ':'')+msg)
     show('Ovoz yaratilmoqda…')

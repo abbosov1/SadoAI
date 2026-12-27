@@ -13,7 +13,7 @@ function biasTerms(items){
   const bonus=word=>words.has(word)?1.35:prefixes.has(word)?Math.min(.88,word.length*.13):0
   return (text,ch)=>{
     const prev=fold(text.slice(-38)).match(/[a-z']+$/u)?.[0]||''
-    if(!/[a-zʻʼ’]/i.test(ch))return words.has(prev)?0:-bonus(prev)
+    if(!/[a-z']/i.test(fold(ch)))return words.has(prev)?0:-bonus(prev)
     return bonus(prev+fold(ch))-bonus(prev)
   }
 }

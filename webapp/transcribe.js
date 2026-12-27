@@ -6,7 +6,7 @@ import {transcribeFile,dictate,liveLocal} from './stream.mjs'
 import {installReader} from './documents.mjs'
 import {installGlossary,spokenTerms,learnContext} from './words.mjs'
 import {subtitles} from './audio.mjs'
-import {modelJob,task} from './engine.mjs'
+import {modelJob,task,release} from './engine.mjs'
 
 const el=id=>document.getElementById(id),msg=v=>el('progress').textContent=v
 const editor=el('script'),language=el('audioLang')
@@ -20,7 +20,7 @@ function resetTranslation(){
 function resetTranscript(){
   el('adoptWords').hidden=true;el('previewWords').textContent=''
   original=null
-  el('comparePrev').hidden=el('useEdits').hidden=true
+  el('secondModel').hidden=el('comparePrev').hidden=el('useEdits').hidden=true
   el('previousModel').textContent=el('previousText').textContent=''
   el('recognizedBy').textContent=''
   editor.value=''
@@ -91,6 +91,7 @@ language.onchange=()=>{
   msg('Asl til o‘zgardi. Zarur bo‘lsa, audioni qayta tahlil qiling.')
 }
 function updateEdits(){
+  el('secondModel').hidden=original?.lang!=='uz'||!original.fromFile||language.value!=='uz'
   el('useEdits').hidden=original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
 }
 el('useEdits').onclick=()=>{
@@ -107,7 +108,7 @@ el('to').onchange=resetTranslation
 
 el('mic').onclick=async()=>{
   if(recording){if(recorder?.state==='recording')recorder.stop();return}
-  const inputs=['go','clip','audioLang','sampleAudio','transcribe','translate','live','documentFile']
+  const inputs=['go','clip','audioLang','sampleAudio','transcribe','secondModel','translate','live','documentFile']
   const mic=el('mic')
   let stream,timer,failed=false
   function cleanup(){
@@ -150,6 +151,12 @@ el('uzModel').onchange=()=>{
     :'Whisper’da sheva tanlovi faqat tahrir takliflarini o‘zgartiradi. Ism va atamalar modelga uzatiladi.'
 }
 installNative()
+el('secondModel').onclick=()=>{
+  if(!original?.fromFile||language.value!=='uz')return
+  el('uzModel').value=original.alternate
+  el('uzModel').dispatchEvent(new Event('change'))
+  el('transcribe').click()
+}
 el('transcribe').onclick=()=>task(async signal=>{
   const lang=language.value
   let data=file
@@ -167,6 +174,7 @@ function recognizer(signal){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked,context=el('context').value.trim()
   if(uz&&localMode&&el('uzModel').value==='native'){
+    release()
     const region=el('region').value||'general'
     return async (arr,show)=>{
       show('Mahalliy Whisper Turbo · birinchi yuklash bir necha daqiqa olishi mumkin…')
@@ -206,6 +214,10 @@ function accept(result,seconds,fromFile=false){
   original={text,lang,fromFile,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
   offerCues(srt)
   editor.value=text
+  original.alternate=el('uzModel').value==='ovoz'?'large':'ovoz'
+  el('secondModel').textContent=original.alternate==='large'
+    ?'GigaAM bilan solishtirish · 592 MB':'Ovoz STT bilan solishtirish · 235 MB'
+  updateEdits()
   el('recognizedBy').textContent='Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'
   if(uz&&(dialect||el('terms').value.trim()||el('context').value.trim())){
     el('reviewText').onclick()

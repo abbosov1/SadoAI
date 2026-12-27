@@ -76,12 +76,16 @@ def run(p,url):
     p.click('#sampleAudio')
     assert not p.is_visible('#comparePrev') and not p.is_visible('#useEdits')
     p.select_option('#region','')
-    p.select_option('#uzModel','large')
     p.click('#transcribe')
+    p.wait_for_function("() => !document.querySelector('#transcribe').disabled",timeout=100000)
+    p.click('#quality summary')
+    p.fill('#gold','Toshkentdan Samarqandga soat sakkizda jo‘naymiz.')
+    p.click('#secondModel')
     p.wait_for_function("() => !document.querySelector('#transcribe').disabled",timeout=320000)
     value=p.input_value('#script')
     print('Large model',value[:140],p.inner_text('#progress'),flush=True)
     assert value.strip() and 'giga-600m' in p.inner_text('#recognizedBy')
+    assert p.input_value('#gold').startswith('Toshkentdan') and 'ovoz-220m' in p.inner_text('#previousModel')
     print('PASS region selector and speaker styles',flush=True)
 
 
