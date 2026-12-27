@@ -23,6 +23,13 @@ class NativeSite(Site):
         if urlsplit(self.path).path in ("/", "/index.html"):
             content=(ROOT/"index.html").read_bytes().replace(
                 b"<head>", b'<head><meta name="sado-native" content="1">', 1)
+            marker = b'<div id="contextBox">'
+            guidance = (
+                '<p id="regionalAdvice">O‘qilgan matnga avval GigaAM yoki Ovoz STT’ni sinang. '
+                'Mahalliy Turbo bilan “Xorazm”ni faqat nutq Xorazm shevasida bo‘lsa tanlang. '
+                'Adabiy o‘zbekcha uchun “Umumiy o‘zbekcha”ni qoldiring.</p>'
+            )
+            content = content.replace(marker, marker + guidance.encode(), 1)
             self.send_response(200)
             self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(content)))

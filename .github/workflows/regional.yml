@@ -1,9 +1,6 @@
 name: Regional Uzbek speech
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/region-eval-20261227']
-    paths: ['tests/regional_speech.py', '.github/workflows/regional.yml']
 permissions:
   contents: read
 jobs:

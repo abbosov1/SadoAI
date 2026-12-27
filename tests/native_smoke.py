@@ -60,6 +60,10 @@ def check_web(page,port):
     page.goto(url,wait_until="domcontentloaded")
     page.wait_for_function("() => document.querySelector('.local-info')?.textContent.includes('CPU')")
     assert page.input_value("#uzModel")=="native"
+    assert "GigaAM" in page.inner_text("#regionalAdvice")
+    page.select_option("#audioLang","en")
+    assert not page.is_visible("#regionalAdvice")
+    page.select_option("#audioLang","uz")
     page.select_option("#region","khorezm")
     page.fill("#context","Xiva")
     page.click("#transcribe")

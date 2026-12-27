@@ -34,6 +34,12 @@ Sahifa avtomatik ochiladi. Manzil `http://127.0.0.1:8913/`. Dastur alohida muhit
 - **Nutq** uchun mahalliy [Whisper Turbo Uzbek](https://huggingface.co/qirol4006/Whisper-3-turbo-uzbek) yoki Xorazm tanlanganda [Xorazm Turbo](https://huggingface.co/ruzikajon/xorazm-whisper-turbo) ishlaydi. Toshkent va Farg‘ona uchun Turbo umumiy modeldan foydalanadi. Ovoz STT va GigaAM brauzerda sheva hamda atamalarni inobatga oladi. Bir xil audioni boshqa model bilan solishtirish mumkin.
 - **Qo‘shimcha buyruqlar**. `bash start-local.sh --device cpu` GPU’siz ishlaydi. `bash start-local.sh --prepare` mahalliy modellar va veb-manifest fayllarini oldindan yuklab, dasturdan chiqadi. Brauzerning boshqa modellari birinchi foydalanishda internet so‘rashi mumkin. `Ctrl+C` serverni to‘xtatadi.
 
+### Qurilmani tekshirish
+
+`bash start-local.sh --check` buyrug‘i saytni ochmasdan ikkala Turbo modelida ochiq namunani taniydi va Nilufar ovozida sinov jumlasini yaratadi. Birinchi safar modellar yuklanadi. Har bir satrda ishlagan qurilma, audio uzunligi, hisoblash vaqti va RTF ko‘rsatiladi. Masalan, RTF 0,5 bo‘lsa, 4 soniya audio uchun 2 soniya hisoblash ketgan. Oddiy yuklash vaqti hisobga olinmaydi. CUDA ishlatilsa, PyTorch ajratgan eng yuqori GPU xotirasi MiB da chiqadi. Bu butun qurilmaning sarfi emas. GPU xotirasi tugasa, protsessorga o‘tish alohida ko‘rsatiladi. Mikrofonga ruxsat va shaxsiy fayl kerak emas.
+
+[Hududlar bo‘yicha sinov natijalari](PROJECT-NOTES.md) · [Qayta o‘lchash tartibi](WEB.md#regional-uzbekvoice-checks)
+
 ## Brauzerda ishga tushirish
 
 **27-dekabr.** [Hujjat, jonli diktovka va tembr tanlash](WEB.md) brauzerda ishlaydi. [Mahalliy API va Telegram bot](SERVICE.md) uchun alohida jarayon kerak.

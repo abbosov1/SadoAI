@@ -67,3 +67,20 @@ The optional background noise filter uses overlapping 32 ms windows. It estimate
 Run **Uzbek speech evaluation** in GitHub Actions for the two CTC models. The local equivalent requires Chrome, Playwright, pyarrow, numpy, scipy and soundfile. Run `python serve_web.py --prepare`, then `UZ_MODELS=ovoz,large python tests/uz_benchmark.py`. Set `UZ_MODELS=whisper` separately for the slower baseline. Each group uses the first six decodable examples of 2–25 seconds at fixed revisions of [Uzbek FLEURS](https://huggingface.co/datasets/google/fleurs) and [Tashkent podcasts](https://huggingface.co/datasets/islomov/podcasts_tashkent_dialect_youtube_uzbek_speech_dataset). The latter uses machine transcripts and is also repeated with Tashkent bias. The script logs counts only. Measure word edits divided by reference words after case, punctuation and apostrophe normalization. Small samples used in development are unsuitable for population accuracy claims.
 
 Run **Native Uzbek studio** for real CPU inference. The separate `tests/native_smoke.py` uses fixtures to check the browser, local HTTP boundaries, chunking and recovery from a simulated CUDA allocation error. No CUDA hardware is required for these tests.
+
+## Regional UzbekVoice checks
+
+Run **Regional Uzbek speech** manually from GitHub Actions. The four jobs use the same validation file from [DavronSherbaev/uzbekvoice-filtered](https://huggingface.co/datasets/DavronSherbaev/uzbekvoice-filtered) under Apache 2.0 at revision `1a9c41e31d90a166134615a87ecb88507786fb20`. The benchmark groups clips by speaker-reported region. This is read speech. A speaker’s region cannot establish whether the utterance contains a specific dialect form.
+
+Take up to 12 distinct prompts per region, 2–12 seconds each, in dataset order, prioritizing distinct speaker IDs and allowing at most two recordings per ID per group. Resample to mono 16 kHz WAV. Run each clip through the real studio interface and compare its unedited text with the reference using the app’s case, apostrophe and punctuation normalization. Report total word edits divided by reference words. The browser workers run twice per group, with and without the corresponding hint. The native Uzbek Turbo is the baseline for both groups. The native Khorezm Turbo runs on Khorezm only. The test does not persist recordings, transcripts or speaker IDs.
+
+To reproduce on Ubuntu, install Chrome and run the following from the repository. For browser-only tests, a separate Python 3.12 virtual environment with the four listed packages is sufficient. The example uses CPU for a direct comparison with the hosted runner.
+
+```bash
+bash start-local.sh --device cpu --help
+source .venv-sado-cpu/bin/activate
+python -m pip install pyarrow scipy soundfile playwright
+for model in ovoz large uz khorezm; do
+    python tests/regional_speech.py "$model" --device cpu
+done
+```
