@@ -74,12 +74,14 @@ def run(p,url):
         assert result.strip(),p.inner_text('#progress')
         score=p.evaluate("async ([a,b]) => (await import('./quality.mjs')).measure(a,b)",[gold,result])
         print('Roundtrip',style,i,score['edits'],score['total'],result[:145],flush=True)
-    from usc_author_holdout import requested, load_samples, run_live_model
+    from usc_author_holdout import requested, load_samples, run_live_model, MissingFFmpeg
     holdout_samples=None
     if requested(os.environ):
         # Ovoz worker is active; file input changes do not release it.
         try:
             holdout_samples=load_samples()
+        except MissingFFmpeg as exc:
+            raise RuntimeError(str(exc)) from None
         except Exception as exc:
             raise RuntimeError("Author-test source verification failed: "+type(exc).__name__) from None
         run_live_model(p,"ovoz",holdout_samples)

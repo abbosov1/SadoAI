@@ -37,7 +37,6 @@ PCM_HASHES = {
 MODEL_KEYS = {"ovoz": "ovoz-220m", "large": "giga-600m"}
 MODEL_REVISIONS = {"ovoz": "2296a867195b541cb369fcd71593b19cf5879f29",
                    "large": "b53434a0b06418831dbc1cec73d6b851054f593d"}
-ONE_TIME_BRANCH = "refs/heads/dot/usc-author-holdout-20261227"
 MODEL_ASSET_URLS = (
     *(f"https://huggingface.co/ali10x/ovoz-stt-v1-220m/resolve/{MODEL_REVISIONS['ovoz']}/onnx/{name}"
       for name in ("tokens.json", "features.onnx", "ctc.int8.onnx")),
@@ -99,7 +98,14 @@ def verify_sample(index, author_row, viewer_row, pcm):
     return wav.getvalue(), text, seconds
 
 
+class MissingFFmpeg(RuntimeError):
+    pass
+
+
 def load_samples():
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise MissingFFmpeg("FFmpeg executable required for the author-test audio verification.")
     metadata = json.loads(get_bytes("https://huggingface.co/api/datasets/" + DATASET, 1_000_000))
     if metadata.get("sha") != DATASET_REV:
         raise ValueError("Dataset viewer revision drift; re-audit before use")
@@ -118,7 +124,7 @@ def load_samples():
         row = viewer["rows"][0]
         source = row["row"]["audio"][0]["src"]
         audio = get_bytes(source, 2_000_000)
-        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "s16le",
+        pcm = subprocess.run([ffmpeg, "-v", "error", "-i", "pipe:0", "-f", "s16le",
                               "-ac", "1", "-ar", "16000", "pipe:1"],
                              input=audio, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              check=True, timeout=30).stdout
@@ -156,12 +162,9 @@ def measure_current(page, model, samples, *, aggregate_only=False, timeout_ms=24
 
 
 def requested(env):
-    """Manual dispatch is default-off; temporary marker works only on one review branch."""
-    event = env.get("GITHUB_EVENT_NAME")
-    if event == "workflow_dispatch":
-        return env.get("SADO_USC_WORKFLOW_INPUT", "").lower() == "true"
-    return (event == "push" and env.get("GITHUB_REF") == ONE_TIME_BRANCH
-            and env.get("SADO_USC_BRANCH_OPT_IN", "").lower() == "true")
+    """Manual workflow dispatch is default-off; pushes and PRs never run this probe."""
+    return (env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and env.get("SADO_USC_WORKFLOW_INPUT", "").lower() == "true")
 
 
 def evaluate(page, url, model, samples):
@@ -211,6 +214,8 @@ def main():
     args = parser.parse_args()
     try:
         samples = load_samples()
+    except MissingFFmpeg as exc:
+        raise RuntimeError(str(exc)) from None
     except Exception as exc:
         # Do not print remote signed URLs, audio, transcripts, or speaker IDs.
         raise RuntimeError("Public source verification failed: " + type(exc).__name__) from None

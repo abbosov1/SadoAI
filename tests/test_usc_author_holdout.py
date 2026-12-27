@@ -32,13 +32,17 @@ class USCAuthorHoldoutTests(unittest.TestCase):
         self.assertFalse(holdout.requested({}))
         self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main",
                                             "SADO_USC_BRANCH_OPT_IN": "true"}))
-        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": holdout.ONE_TIME_BRANCH,
-                                            "SADO_USC_BRANCH_OPT_IN": "true"}))
-        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": holdout.ONE_TIME_BRANCH}))
-        self.assertTrue(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": holdout.ONE_TIME_BRANCH,
-                                           "SADO_USC_BRANCH_OPT_IN": "true"}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "pull_request", "SADO_USC_WORKFLOW_INPUT": "true"}))
+        self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/dot/usc-author-holdout-20261227",
+                                            "SADO_USC_BRANCH_OPT_IN": "true", "SADO_USC_WORKFLOW_INPUT": "true"}))
         self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch"}))
         self.assertTrue(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch", "SADO_USC_WORKFLOW_INPUT": "true"}))
+
+    def test_missing_ffmpeg_stops_before_public_source_download(self):
+        with patch.object(holdout.shutil, "which", return_value=None), patch.object(holdout, "get_bytes") as get:
+            with self.assertRaisesRegex(holdout.MissingFFmpeg, "FFmpeg executable required"):
+                holdout.load_samples()
+            get.assert_not_called()
 
     def live_page(self, model="ovoz", region="", active=True):
         class Context:
