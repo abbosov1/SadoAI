@@ -40,15 +40,7 @@ class USCAuthorHoldoutTests(unittest.TestCase):
         self.assertFalse(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch"}))
         self.assertTrue(holdout.requested({"GITHUB_EVENT_NAME": "workflow_dispatch", "SADO_USC_WORKFLOW_INPUT": "true"}))
 
-    def test_cached_probe_missing_cache_stops_before_source_and_inference(self):
-        class MissingPage:
-            def evaluate(self, _js, _args): return False
-        def fail(*args, **kwargs):
-            self.fail("Work started with missing cache")
-        with self.assertRaisesRegex(RuntimeError, "cache incomplete"):
-            holdout.run_cached_pair(MissingPage(), "http://127.0.0.1", loader=fail, evaluator=fail)
-
-    def test_cached_probe_blocks_all_model_urls_and_cleans_routes(self):
+    def live_page(self, model="ovoz", region="", active=True):
         class Context:
             def __init__(self): self.blocked = {}
             def route(self, asset, handler): self.blocked[asset] = handler
@@ -57,31 +49,54 @@ class USCAuthorHoldoutTests(unittest.TestCase):
                 del self.blocked[asset]
         class Page:
             def __init__(self): self.context = Context()
-            def evaluate(self, _js, args):
-                assert args["name"] == holdout.CACHE_NAME
-                assert set(args["urls"]) == set(holdout.MODEL_CACHE_URLS)
-                return True
-        page = Page()
+            def input_value(self, selector):
+                return {"#audioLang": "uz", "#uzModel": model, "#region": region,
+                        "#context": "", "#terms": ""}[selector]
+            def is_checked(self, _selector): return False
+            def inner_text(self, _selector):
+                return f"Asl natija · {holdout.MODEL_KEYS[model]} · 1 ta bo‘lak" if active else ""
+        return Page()
+
+    def test_live_probe_requires_active_general_worker_before_inference(self):
+        def fail(*args, **kwargs):
+            self.fail("Inference started without a confirmed general worker")
+        for page in (self.live_page(active=False), self.live_page(region="tashkent")):
+            with self.assertRaisesRegex(RuntimeError, "confirmed active general model"):
+                holdout.run_live_model(page, "ovoz", [None]*3, evaluator=fail)
+            self.assertFalse(page.context.blocked)
+
+    def test_live_probe_blocks_all_model_urls_and_never_navigates_or_reselects(self):
+        # Mock provides no goto(), select_option() or cache APIs at all.
         seen = []
-        def eval_mock(p, url, model, samples, **kwargs):
-            self.assertEqual(set(p.context.blocked), set(holdout.MODEL_CACHE_URLS))
-            self.assertTrue(kwargs["aggregate_only"])
-            self.assertEqual(kwargs["timeout_ms"], 90000)
-            seen.append(model)
-        holdout.run_cached_pair(page, "http://127.0.0.1", loader=lambda: [None]*3, evaluator=eval_mock)
+        for model in holdout.MODEL_KEYS:
+            page = self.live_page(model=model)
+            def eval_mock(p, selected, samples, **kwargs):
+                self.assertEqual(set(p.context.blocked), set(holdout.MODEL_ASSET_URLS))
+                self.assertTrue(kwargs["aggregate_only"])
+                self.assertEqual(kwargs["timeout_ms"], 90000)
+                self.assertEqual(len(samples), 3)
+                seen.append(selected)
+            holdout.run_live_model(page, model, [None]*3, evaluator=eval_mock)
+            self.assertFalse(page.context.blocked)
         self.assertEqual(seen, ["ovoz", "large"])
+
+    def test_live_probe_reports_unexpected_model_network_attempt(self):
+        from unittest.mock import Mock
+        page = self.live_page()
+        route = Mock()
+        def eval_attempt(p, *_a, **_k):
+            p.context.blocked[holdout.MODEL_ASSET_URLS[0]](route)
+        with self.assertRaisesRegex(RuntimeError, "network request was blocked"):
+            holdout.run_live_model(page, "ovoz", [None]*3, evaluator=eval_attempt)
+        route.abort.assert_called_once()
         self.assertFalse(page.context.blocked)
 
-    def test_cached_probe_failure_still_unroutes_models(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        ctx = SimpleNamespace(route=Mock(), unroute=Mock())
-        page = SimpleNamespace(context=ctx, evaluate=lambda *_: True)
+    def test_live_probe_failure_still_unroutes_models(self):
+        page = self.live_page()
         with self.assertRaisesRegex(RuntimeError, "expected failure"):
-            holdout.run_cached_pair(page, "http://127.0.0.1", loader=lambda: [None]*3,
-                evaluator=lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("expected failure")))
-        self.assertEqual(ctx.route.call_count, len(holdout.MODEL_CACHE_URLS))
-        self.assertEqual(ctx.unroute.call_count, len(holdout.MODEL_CACHE_URLS))
+            holdout.run_live_model(page, "ovoz", [None]*3,
+               evaluator=lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("expected failure")))
+        self.assertFalse(page.context.blocked)
 
 if __name__ == "__main__":
     unittest.main()

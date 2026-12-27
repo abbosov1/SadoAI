@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       usc_author_holdout:
-        description: Run the three-row USC author-test diagnostic using already cached models
+        description: Run the three-row USC author-test diagnostic using already-active model workers
         type: boolean
         default: false
 permissions:

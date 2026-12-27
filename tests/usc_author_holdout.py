@@ -37,9 +37,8 @@ PCM_HASHES = {
 MODEL_KEYS = {"ovoz": "ovoz-220m", "large": "giga-600m"}
 MODEL_REVISIONS = {"ovoz": "2296a867195b541cb369fcd71593b19cf5879f29",
                    "large": "b53434a0b06418831dbc1cec73d6b851054f593d"}
-CACHE_NAME = "sado-ovoz-asr-v1"
 ONE_TIME_BRANCH = "refs/heads/dot/usc-author-holdout-20261227"
-MODEL_CACHE_URLS = (
+MODEL_ASSET_URLS = (
     *(f"https://huggingface.co/ali10x/ovoz-stt-v1-220m/resolve/{MODEL_REVISIONS['ovoz']}/onnx/{name}"
       for name in ("tokens.json", "features.onnx", "ctc.int8.onnx")),
     *(f"https://huggingface.co/Alex13/sherpa-onnx-gigaam-uzbek-600m/resolve/{MODEL_REVISIONS['large']}/{name}"
@@ -129,13 +128,7 @@ def load_samples():
         return list(pool.map(one, PCM_HASHES))
 
 
-def evaluate(page, url, model, samples, *, aggregate_only=False, timeout_ms=240000):
-    page.goto(url, wait_until="domcontentloaded")
-    page.select_option("#audioLang", "uz")
-    page.select_option("#uzModel", model)
-    page.select_option("#region", "")
-    page.fill("#context", "")
-    page.uncheck("#denoise")
+def measure_current(page, model, samples, *, aggregate_only=False, timeout_ms=240000):
     scores = []
     timings = []
     for ordinal, (pcm, gold, seconds) in enumerate(samples, 1):
@@ -144,7 +137,7 @@ def evaluate(page, url, model, samples, *, aggregate_only=False, timeout_ms=2400
         page.click("#transcribe")
         page.wait_for_function("() => !document.querySelector('#transcribe').disabled", timeout=timeout_ms)
         elapsed = time.monotonic() - started
-        if MODEL_KEYS[model] not in page.inner_text("#recognizedBy"):
+        if f"· {MODEL_KEYS[model]} ·" not in page.inner_text("#recognizedBy"):
             raise RuntimeError("Expected model was not confirmed by the actual UI")
         stat = page.evaluate("""async ref => {
             const {measure}=await import('./quality.mjs')
@@ -158,7 +151,7 @@ def evaluate(page, url, model, samples, *, aggregate_only=False, timeout_ms=2400
     counts = {k: sum(x[k] for x in scores) for k in ("total", "edits", "substitutions", "deletions", "insertions")}
     if counts["total"] <= 0 or len(scores) != len(samples):
         raise RuntimeError("Incomplete paired sample")
-    print("Completed", model, len(scores), counts, "WER_percent", round(100*counts["edits"]/counts["total"], 2),
+    print("USC_AUTHOR_HOLDOUT Completed", model, len(scores), counts, "WER_percent", round(100*counts["edits"]/counts["total"], 2),
           "total_audio_s", round(sum(x[2] for x in samples), 3), "total_elapsed_s", round(sum(timings), 2), flush=True)
 
 
@@ -171,31 +164,44 @@ def requested(env):
             and env.get("SADO_USC_BRANCH_OPT_IN", "").lower() == "true")
 
 
-def run_cached_pair(page, url, *, loader=load_samples, evaluator=evaluate):
-    """Opt-in CI probe reuses the voice-quality page; never downloads model weights again."""
-    present = page.evaluate("""async ({name,urls}) => {
-        const cache=await caches.open(name)
-        return (await Promise.all(urls.map(async u=>Boolean(await cache.match(u))))).every(Boolean)
-    }""", {"name": CACHE_NAME, "urls": list(MODEL_CACHE_URLS)})
-    if not present:
-        raise RuntimeError("Author-test diagnostic skipped: existing model cache incomplete; no extra download")
-    samples = loader()
+def evaluate(page, url, model, samples):
+    page.goto(url, wait_until="domcontentloaded")
+    page.select_option("#audioLang", "uz")
+    page.select_option("#uzModel", model)
+    page.select_option("#region", "")
+    page.fill("#context", "")
+    page.uncheck("#denoise")
+    measure_current(page, model, samples)
+
+
+def run_live_model(page, model, samples, *, evaluator=measure_current):
+    """Recognize three clips using the worker already active on the voice-quality page."""
+    expected = {"#audioLang": "uz", "#uzModel": model, "#region": "", "#context": "", "#terms": ""}
+    if (any(page.input_value(selector) != value for selector, value in expected.items())
+            or page.is_checked("#denoise")
+            or f"· {MODEL_KEYS[model]} ·" not in page.inner_text("#recognizedBy")):
+        raise RuntimeError("Author-test diagnostic requires a confirmed active general model; no model change attempted")
     if len(samples) != len(PCM_HASHES):
         raise RuntimeError("Incomplete author-test source verification")
-    # CacheStorage is local to this page's origin/context. Disallow network fallback
-    # for these exact model URLs, even if a cached file is corrupted or evicted.
-    block = lambda route: route.abort()
+    # The product modelJob keeps the worker alive on same-key requests; a file
+    # change only resets the transcript. Absolutely no page reload/model selection.
+    # Block model URLs so an unexpected worker restart cannot redownload weights.
+    blocked_attempts = 0
+    def block(route):
+        nonlocal blocked_attempts
+        blocked_attempts += 1
+        route.abort()
     registered = []
     try:
-        for asset in MODEL_CACHE_URLS:
+        for asset in MODEL_ASSET_URLS:
             page.context.route(asset, block)
             registered.append(asset)
-        for model in MODEL_KEYS:
-            evaluator(page, url, model, samples, aggregate_only=True, timeout_ms=90000)
+        evaluator(page, model, samples, aggregate_only=True, timeout_ms=90000)
+        if blocked_attempts:
+            raise RuntimeError("Unexpected model network request was blocked; diagnostic incomplete")
     finally:
         for asset in registered:
             page.context.unroute(asset, block)
-    print("PAIR COMPLETE: cached-model read-speech diagnostic; no model fetch permitted.", flush=True)
 
 
 def main():
