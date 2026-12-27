@@ -14,6 +14,13 @@
 <div><label for="lang">Til</label><select id="lang" style="width:100%"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
 <div><label for="voice">Ovoz va sintez usuli</label><select id="voice" style="width:100%"></select></div>
 </div>
+<div id="readingOptions">
+<label for="delivery">O‘qish uslubi</label>
+<select id="delivery"><option value="natural">Tabiiy</option><option value="calm">Sokin</option><option value="story">Ifodali</option><option value="news">Yangiliklar</option><option value="original">Oldingi ovoz · taqqoslash</option></select>
+<details id="sayAs"><summary>Talaffuzni sozlash</summary>
+<label>So‘z va uning o‘qilishi · 30 qatorgacha<textarea id="pronounce" rows="2" maxlength="1600" placeholder="SadoAI=sado ey ay"></textarea></label>
+<button type="button" id="sayPreview">Qanday o‘qilishini ko‘rish</button><output id="spokenPreview"></output>
+</details></div>
 <div id="toneBox" hidden>
 <p id="toneInfo">OpenVoice V2 · Ovoz tembrini yaqinlashtiradi. Natija asl ovozdan farq qilishi mumkin. Birinchi yuklash 131 MB dan boshlanadi. 240 belgigacha.</p>
 <div id="ownVoice" hidden><label>Ovoz namunasi · 3–12 soniya<input type="file" id="reference" accept="audio/*"></label>
@@ -32,9 +39,13 @@
 <output id="ratingStatus" aria-live="polite"></output><small>Baholar shu sahifada qoladi. Matn va ovoz hisobotga yozilmaydi.</small></details></section>
 <section id="asr"><h2>Nutqni matnga aylantirish</h2>
 <div class="grid"><label>Asl til<select style="display:block;width:100%" id="audioLang"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>Audio yoki video<input id="clip" type="file" accept="audio/*,video/mp4,video/webm"></label></div>
-<div id="contextBox"><label for="context">Nutqdagi ism va atamalar · ixtiyoriy</label><input id="context" maxlength="160" placeholder="Masalan, Qo‘qon, Shohruh, Xorazm"><small>Bu so‘zlar o‘zbekcha tanishga yo‘l-yo‘riq beradi. Natijani tekshiring.</small></div>
+<div id="contextBox">
+<div class="grid speech-options">
+<label>Tanish modeli<select id="uzModel"><option value="ovoz">Ovoz STT · 235 MB</option><option value="whisper">Whisper Small · 288 MB</option></select></label>
+<label>Sheva · ixtiyoriy<select id="region"><option value="">Umumiy o‘zbekcha</option><option value="tashkent">Toshkent</option><option value="fergana">Farg‘ona</option><option value="khorezm">Xorazm</option></select></label>
+</div><small id="regionHint">Ovoz STT ayrim sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.</small><label for="context">Nutqdagi ism va atamalar · ixtiyoriy</label><input id="context" maxlength="160" placeholder="Masalan, Qo‘qon, Shohruh, Xorazm"><small>Bu so‘zlar o‘zbekcha tanishga yo‘l-yo‘riq beradi. Natijani tekshiring.</small></div>
 <label hidden id="sizeLabel">Tanish modeli · ruscha va inglizcha<select id="asrSize"><option value="tiny">Whisper Tiny · 65 MB</option><option value="base">Whisper Base · taxminan 150 MB, sekinroq</option></select></label>
-<small>30 daqiqa, 250 MB gacha. Uzun yozuv uchun kompyuter tavsiya etiladi. Faylsiz tanlangan til namunasi ishlatiladi. Birinchi yuklashda o‘zbekcha Whisper Small taxminan 288 MB, inglizcha va ruscha Whisper Tiny 65 MB oladi. O‘zbekcha tanish sekin ishlashi mumkin. Avval qisqa audio bilan sinang. Ismlar va taxminiy vaqtlarni tekshiring. Fayllar brauzerda qayta ishlanadi.</small>
+<small>30 daqiqa, 250 MB gacha. Uzun yozuv uchun kompyuter tavsiya etiladi. Faylsiz tanlangan til namunasi ishlatiladi. Modellar birinchi marta internetdan yuklanadi. Ingliz va rus tillari uchun Whisper Tiny taxminan 65 MB. O‘zbekcha tanish sekin ishlashi mumkin. Avval qisqa audio bilan sinang. Ismlar va taxminiy vaqtlarni tekshiring. Fayllar brauzerda qayta ishlanadi.</small>
 <label><input id="denoise" type="checkbox"> Bir maromdagi fon shovqinini kamaytirish</label><small>Yozuvni filtr bilan va filtrsiz solishtiring. Past ovozdagi so‘zlar yo‘qolishi mumkin.</small>
 <audio hidden controls id="listen"></audio><div class="chips"><button id="sampleAudio">Namunani tanlash</button><button id="mic">Mikrofon</button><button id="transcribe">Matnga aylantirish →</button><button hidden id="stopUz">Bekor qilish</button><button hidden id="subtitles">Asl SRT ↓</button></div>
 <details hidden id="editSrt"><summary>Subtitr matnini tuzatish</summary>
@@ -44,13 +55,13 @@
 </details>
 <details id="liveTools"><summary>Jonli diktovka</summary>
 <p>Mahalliy rejim nutqni 5 soniyalik bo‘laklarda taniydi. 10 daqiqada yoki navbat to‘lsa mikrofon to‘xtaydi. Tezkor rejimda brauzer ovozni o‘z xizmatiga yuborishi mumkin.</p>
-<div class="line"><select aria-label="Diktovka usuli" id="liveMode"><option value="local">Mahalliy · Whisper</option><option value="service">Tezkor · brauzer xizmati</option></select><button id="live">Diktovkani boshlash</button><button id="finishLive" hidden>Yakunlash</button></div>
+<div class="line"><select aria-label="Diktovka usuli" id="liveMode"><option value="local">Mahalliy · tanlangan model</option><option value="service">Tezkor · brauzer xizmati</option></select><button id="live">Diktovkani boshlash</button><button id="finishLive" hidden>Yakunlash</button></div>
 <output id="dictation" aria-live="polite"></output></details>
 <label for="script">Asl matn · tahrirlash mumkin</label><textarea rows="4" id="script" placeholder="Audio tanlang yoki tarjima uchun matn kiriting"></textarea>
-<div id="progress" role="status"></div>
+<div id="progress" role="status"></div><small id="recognizedBy"></small>
 <details id="glossary"><summary>Sheva va shaxsiy lug‘at</summary>
-<small>Yozma shakl uchun tahrir takliflari. Shevani avtomatik aniqlamaydi. Asl natija va WER saqlanadi.</small>
-<label>So‘zlar to‘plami<select id="region"><option value="">Faqat shaxsiy</option><option value="tashkent">Toshkent</option><option value="fergana">Farg‘ona</option><option value="khorezm">Xorazm</option></select></label>
+<small>Avval sheva yoki shaxsiy lug‘atni tanlang. Ovoz STT teng kelgan variantlarda chap tomondagi so‘zni ham inobatga oladi. O‘ng tomondagi yozuvni faqat siz tasdiqlaysiz. Asl matn va WER saqlanadi.</small>
+
 <label>Har qatorga bittadan · 60 tagacha<textarea id="terms" rows="2" placeholder="kevotti=kelyapti" maxlength="3000"></textarea></label>
 <button id="reviewText">Ism va so‘z takliflarini ko‘rish</button><p id="previewWords"></p>
 <button id="adoptWords" hidden>Matnga qo‘llash</button></details>

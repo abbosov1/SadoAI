@@ -2,7 +2,7 @@ import {save} from './tools.js'
 import {measure,summary} from './quality.mjs'
 import {transcribeFile,dictate,liveLocal} from './stream.mjs'
 import {installReader} from './documents.mjs'
-import {installGlossary} from './words.mjs'
+import {installGlossary,spokenTerms} from './words.mjs'
 import {subtitles} from './audio.mjs'
 import {modelJob,task} from './engine.mjs'
 
@@ -18,6 +18,7 @@ function resetTranslation(){
 function resetTranscript(){
   el('adoptWords').hidden=true;el('previewWords').textContent=''
   original=null
+  el('recognizedBy').textContent=''
   editor.value=''
   resetTranslation()
   el('gold').value=''
@@ -124,6 +125,11 @@ window.addEventListener('pagehide',()=>{
   recorder?.stream.getTracks().forEach(t=>t.stop())
 })
 
+el('uzModel').onchange=()=>{
+  el('regionHint').textContent=el('uzModel').value==='ovoz'
+    ?'Ovoz STT sheva shakllari va joy nomlarini tanish paytida hisobga oladi. Shevani o‘zingiz tanlaysiz.'
+    :'Whisper’da sheva tanlovi faqat tahrir takliflarini o‘zgartiradi. Ism va atamalar modelga uzatiladi.'
+}
 el('transcribe').onclick=()=>task(async signal=>{
   const lang=language.value
   let data=file
@@ -140,6 +146,10 @@ el('transcribe').onclick=()=>task(async signal=>{
 function recognizer(signal){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked,context=el('context').value.trim()
+  if(uz&&el('uzModel').value==='ovoz'){
+    const terms=spokenTerms(el('region').value,el('terms').value)
+    return (arr,show)=>modelJob('ovoz-stt','./ovoz-asr.mjs',{arr,denoise,context,terms},signal,show,[arr.buffer])
+  }
   return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
     {arr,lang,base,denoise,context},signal,show,[arr.buffer])
 }
@@ -150,9 +160,17 @@ function accept(result,seconds){
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
   resetTranscript()
-  original={text,lang,id:++sampleId,model:(uz?'uz-small':base?'base':'tiny')+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
+  const ovoz=uz&&el('uzModel').value==='ovoz'
+  const dialect=el('region').value
+  const source=ovoz?'ovoz-220m'+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
+  original={text,lang,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
   offerCues(srt)
   editor.value=text
+  el('recognizedBy').textContent='Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'
+  if(uz&&(dialect||el('terms').value.trim()||el('context').value.trim())){
+    el('reviewText').onclick()
+    if(!el('adoptWords').hidden)el('glossary').open=true
+  }
   el('subtitles').hidden=false
   el('subtitles').onclick=()=>save('sado.srt',srt)
   msg('Tayyor. SRT va baholashda asl natija saqlanadi. Ismlar, sonlar va vaqtni tekshiring.')

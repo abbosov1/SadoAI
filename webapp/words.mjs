@@ -5,6 +5,31 @@ const regional={
   fergana:{kevotibdi:'kelyapti',kelutti:'kelyapti',borutti:'boryapti',qilutti:'qilyapti',qanaqa:'qanday'},
   khorezm:{galdi:'keldi',galaman:'kelaman',galdiya:'keldi',geldingmi:'keldingmi',san:'sen',man:'men',galdim:'keldim',getdi:'ketdi'}
 }
+// Spoken forms are evidence for the decoder. Written equivalents are used
+// separately for a review that the listener may accept or reject.
+const stems={ke:'kel',ket:'ket',bor:'bor',qi:'qil',ayt:'ayt','ko‘r':'ko‘r','o‘qi':'o‘qi',yoz:'yoz',ishla:'ishla',ol:'ol',ber:'ber',tur:'tur'}
+for(const [stem,root] of Object.entries(stems)){
+  for(const [end,standard] of [['mman','man'],['man','man'],['ssan','san'],['tti','ti'],['mmiz','miz'],['ssiz','siz'],['ttila','tilar']]){
+    regional.tashkent[stem+'vo'+end]=root+'yap'+standard
+  }
+}
+for(const root of ['kel','bor','ket','qil','ayt','ol','ber','tur','yoz','ko‘r']){
+  regional.fergana[root+'utti']=root+'yapti'
+}
+for(const [spoken,formal] of [['gal','kel'],['get','ket'],['go‘r','ko‘r']]){
+  for(const ending of ['dim','ding','di','dik','dilar','aman','asan','adi','amiz','asiz','ish','moq','gan','dingmi','dimi'])
+    regional.khorezm[spoken+ending]=formal+ending
+}
+const places={
+  tashkent:'Toshkent Chilonzor Sergeli Yunusobod Olmazor Bektemir Yashnobod Chorsu',
+  fergana:'Farg‘ona Marg‘ilon Qo‘qon Rishton Quva Buvayda Oltiariq',
+  khorezm:'Xorazm Urganch Xiva Hazorasp Shovot Gurlan Xonqa'
+}
+export function spokenTerms(region='',entries=''){
+  const custom=entries.split('\n').slice(0,60).map(row=>row.split('=')[0].trim()).filter(x=>x.length<=64)
+  const known=Object.hasOwn(regional,region)?Object.keys(regional[region]):[]
+  return [places[region]||'',...known,...custom].filter(Boolean)
+}
 const key=s=>s.toLowerCase().normalize('NFC').replace(/[‘’ʻʼ'’\x60]/gu,"'")
 // Only names supplied by this visitor can be candidates. Keep exact spellings
 // and skip ambiguous matches. Limit work to short words with a common prefix.
@@ -59,7 +84,8 @@ export function installGlossary(){
   const el=id=>document.getElementById(id)
   el('reviewText').onclick=()=>{
     const old=el('script').value
-    const updated=suggestions(old,el('region').value,el('terms').value,el('audioLang').value==='uz'?el('context').value:'')
+    const uz=el('audioLang').value==='uz'
+    const updated=suggestions(old,uz?el('region').value:'',el('terms').value,uz?el('context').value:'')
     el('previewWords').textContent=old===updated?'Mos so‘z topilmadi. Shaxsiy lug‘atga juftlik qo‘shing.':updated
     el('adoptWords').hidden=old===updated
     el('adoptWords').onclick=()=>{

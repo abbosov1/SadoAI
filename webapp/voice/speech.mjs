@@ -28,11 +28,11 @@ const int64=arr=>new ort.Tensor('int64',BigInt64Array.from(arr,BigInt),[1,arr.le
 const float=n=>new ort.Tensor('float32',Float32Array.of(n),[1]);
 import {prepareUz,prepareRu} from './prepare.mjs'
 import {splitText} from '../audio.mjs'
-function feed(lang,sentence,speed){
+function feed(lang,sentence,speed,shift,range){
   if(lang==='uz'){
     const {ids,stress}=phonemize(sentence);
     if(ids.length>512||!ids.length)throw Error('length');
-    return {tokens:int64(ids),stress:int64(stress),voice:new ort.Tensor('int64',BigInt64Array.of(0n),[1]),speed:float(speed),pitch_shift:float(0),pitch_range:float(1)};
+    return {tokens:int64(ids),stress:int64(stress),voice:new ort.Tensor('int64',BigInt64Array.of(0n),[1]),speed:float(speed),pitch_shift:float(shift),pitch_range:float(range)};
   }
   const text=prepareRu(sentence);
   if(!text)return null;
@@ -71,7 +71,7 @@ function wav(parts,rate,speed){
   }
   return buf;
 }
-self.onmessage=async ({data:{lang,text,speed}})=>{
+self.onmessage=async ({data:{lang,text,speed,shift=0,range=1}})=>{
   try{
     model??=await load(lang);
     postMessage({progress:true});
@@ -81,7 +81,7 @@ self.onmessage=async ({data:{lang,text,speed}})=>{
     for(const [index,sentence] of sentences.entries()){
       postMessage({progress:'Ovoz yaratilmoqda · '+(index+1)+' / '+sentences.length})
       if(!/[\p{L}\d]/u.test(sentence))continue;
-      const inputs=feed(lang,sentence,speed);
+      const inputs=feed(lang,sentence,speed,Math.max(-.09,Math.min(.09,shift)),Math.max(.75,Math.min(1.35,range)));
       if(!inputs)continue;
       try{
         const output=await model.run(inputs,[lang==='uz'?'audio':'waveform'])

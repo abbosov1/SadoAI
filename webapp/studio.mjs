@@ -1,3 +1,4 @@
+import {levelVoice} from './narration.mjs'
 // Bound memory on long books by joining PCM data as Blob slices.
 export function passages(text,limit=200){
   const batches=[]
@@ -44,15 +45,19 @@ export async function decodeMono(blob,rate=22050){
   }
   return a
 }
-export async function combine(blobs){
+export async function combine(blobs,plan){
   if(!blobs.length)throw Error('Ovoz hosil bo‘lmadi.')
-  if(blobs.length===1)return blobs[0]
+  if(!plan&&blobs.length===1)return blobs[0]
   let samples=0
   const parts=[]
-  for(const blob of blobs){
-    const a=await decodeMono(blob,24000),pcm=new Int16Array(a.length)
+  for(const [index,blob] of blobs.entries()){
+    const raw=await decodeMono(blob,24000)
+    const a=plan?levelVoice(raw):raw,pcm=new Int16Array(a.length)
     for(let j=0;j<a.length;j++)pcm[j]=Math.round(Math.max(-1,Math.min(1,a[j]))*32767)
-    if(samples){parts.push(new Int16Array(4800));samples+=4800}
+    if(samples){
+      const gap=plan?Math.round(plan[index-1].pause*24000):4800
+      parts.push(new Int16Array(gap));samples+=gap
+    }
     parts.push(pcm);samples+=a.length
     if(samples>24000*1800)throw Error('30 daqiqadan uzun ovozni qismlarga ajrating.')
   }

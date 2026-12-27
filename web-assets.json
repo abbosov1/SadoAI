@@ -19,6 +19,7 @@
     "kokoro-license.txt",
     "kokoro.web.js",
     "language.mjs",
+    "narration.mjs",
     "ort-wasm-simd-threaded.jsep.mjs",
     "ort-wasm-simd-threaded.jsep.wasm",
     "ovoz-asr.mjs",

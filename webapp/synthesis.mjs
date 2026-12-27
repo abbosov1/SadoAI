@@ -1,3 +1,4 @@
+import {readingPlan} from './narration.mjs'
 import {passages,decodeMono,combine,encodeWav} from './studio.mjs'
 import {task,release,modelJob} from './engine.mjs'
 import {save} from './tools.js'
@@ -30,12 +31,14 @@ function clearResult(){
   url=null
   $('out').replaceChildren()
   $('listening').hidden=true
+  $('spokenPreview').textContent=''
   status('')
 }
 function language(){
   const lang=$('lang').value
   examples[currentLang]=$('text').value
   currentLang=lang
+  $('readingOptions').hidden=lang!=='uz'
   $('text').value=examples[lang]
   $('voice').replaceChildren(...voices[lang].map(([id,label])=>new Option(label,id)))
   $('hint').textContent=hints[lang]
@@ -54,13 +57,23 @@ function selectTone(){
 $('voice').onchange=selectTone
 $('reference').onchange=()=>{$('consent').checked=false;clearResult()}
 $('forget').onclick=selectTone
-for(const field of ['text','speed','voice'])$(field).oninput=clearResult
+for(const field of ['text','speed','voice','delivery','pronounce'])$(field).oninput=clearResult
 language()
+function planFor(text){
+  return $('lang').value==='uz'&&$('delivery').value!=='original'
+    ?readingPlan(text,$('delivery').value,$('pronounce').value):null
+}
+$('sayPreview').onclick=()=>{
+  try{
+    const plan=planFor($('text').value.trim())
+    $('spokenPreview').textContent=plan?plan.map(s=>s.text).join(' '):'Oldingi rejim talaffuz lug‘atini ishlatmaydi.'
+  }catch(e){$('spokenPreview').textContent=e.message}
+}
 
 for(const key of ['natural','clarity']){
   $(key).replaceChildren(new Option('Tanlang',''),...['1 · Juda past','2 · Past','3 · O‘rtacha','4 · Yaxshi','5 · A’lo'].map((s,i)=>new Option(s,i+1)))
 }
-$('ratings').onclick=()=>save('sado-listening.csv',['sample,language,voice,speed,clarity,naturalness',
+$('ratings').onclick=()=>save('sado-listening.csv',['sample,language,voice,speed,clarity,naturalness,style',
   ...[...ratings.values()].map(r=>r.join(','))].join('\r\n'))
 
 $('go').onclick=()=>task(async signal=>{
@@ -83,15 +96,16 @@ $('go').onclick=()=>task(async signal=>{
   }
   status('Model tayyorlanmoqda… '+hints[lang])
   const path=lang==='en'?'./english.mjs':'./voice/speech.mjs'
-  const parts=passages(text,180),blobs=[]
+  const plan=planFor(text),style=lang==='uz'?$('delivery').value:'default'
+  const parts=plan?plan.map(s=>s.text):passages(text,180),blobs=[]
   const preset=lang==='en'&&clone?'af_heart':voice
   for(const [i,part] of parts.entries()){
     const show=msg=>status((parts.length>1?(i+1)+' / '+parts.length+' · ':'')+msg)
     show('Ovoz yaratilmoqda…')
-    const data=await modelJob('tts-'+lang,path,{lang,text:part,speed,voice:preset},signal,show)
+    const data=await modelJob('tts-'+lang,path,{lang,text:part,speed:speed*(plan?.[i].rate||1),voice:preset,shift:plan?.[i].shift,range:plan?.[i].range},signal,show)
     blobs.push(new Blob([data],{type:'audio/wav'}))
   }
-  let blob=await combine(blobs)
+  let blob=await combine(blobs,plan)
   if(transfer){
     if(!clone){
       const name=voice==='man'?'am_michael':'af_heart'
@@ -126,7 +140,7 @@ $('go').onclick=()=>task(async signal=>{
       $('ratingStatus').textContent='Ikkala bahoni ham tanlang.'
       return
     }
-    ratings.set(serial,[serial,lang,voice,speed,$('clarity').value,$('natural').value])
+    ratings.set(serial,[serial,lang,voice,speed,$('clarity').value,$('natural').value,style])
     $('ratings').disabled=false
     $('ratingStatus').textContent='Baholangan audio · '+ratings.size
   }

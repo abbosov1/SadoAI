@@ -41,3 +41,11 @@ body.lab{background:#f1f4f8;color:#17203b;--line:#dce2ef;--ink:#17203b}
 .lab .desk #cues{max-height:420px;overflow:auto}
 @media(max-width:960px){.lab .desk{grid-template-columns:100%;gap:16px}.lab .cover{padding:24px}}
 @media(max-width:600px){.lab>main{width:92%}.lab .cover{min-height:0;border-radius:18px}.lab .desk .grid{grid-template-columns:100%;gap:3px}.lab .desk h2{font-size:19px}.lab .desk .line{justify-content:start}.lab .desk .line #to{max-width:100%}.lab .desk #go{flex:1 1 160px}.lab main>.chips{gap:6px;margin:13px 0}.lab .desk #text{min-height:120px}}
+.lab .desk #readingOptions,.lab .desk #contextBox{padding:14px 16px;background:#f6f5ff;border:1px solid #e7e4f7;border-radius:16px;margin:16px 0}
+.lab .desk #contextBox{background:#f0faf7;border-color:#d6eee7}
+.lab .desk #readingOptions select,.lab .desk #contextBox select{display:block;width:100%;max-width:100%;margin:6px 0;background-color:white}
+.lab .desk #contextBox input{width:100%}
+.lab .desk #recognizedBy{color:#206654;display:block;overflow-wrap:anywhere}
+.lab .desk #spokenPreview:not(:empty),.lab .desk #previewWords:not(:empty){max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab .desk #regionHint{display:block;margin-bottom:10px}
+.lab .desk .speech-options label{min-width:0}
