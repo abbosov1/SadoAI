@@ -6,8 +6,10 @@
     "README.md",
     "assist.js",
     "audio.mjs",
+    "capture.mjs",
     "denoise.mjs",
     "design.css",
+    "documents.mjs",
     "en.wav",
     "engine.mjs",
     "english.mjs",
@@ -20,6 +22,8 @@
     "ort-wasm-simd-threaded.jsep.wasm",
     "quality.mjs",
     "ru.wav",
+    "stream.mjs",
+    "studio.css",
     "studio.mjs",
     "synthesis.mjs",
     "tone.mjs",
@@ -37,7 +41,8 @@
     "voice/prepare.mjs",
     "voice/speech.mjs",
     "voice/uz-frontend.mjs",
-    "voice/vocab.json"
+    "voice/vocab.json",
+    "words.mjs"
   ],
   "assets": {
     "en.wav": {

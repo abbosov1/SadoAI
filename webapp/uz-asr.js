@@ -2,7 +2,7 @@ import {suppressNoise} from './denoise.mjs'
 import {audible} from './audio.mjs'
 const msg=progress=>postMessage({progress})
 self.onmessage=async ({data})=>{
- try{postMessage({result:await uzTranscribe(data.denoise?suppressNoise(data.arr):data.arr)})}
+ try{postMessage({result:await uzTranscribe(data.denoise?suppressNoise(data.arr):data.arr,data.context)})}
  catch(e){postMessage({error:e.message||String(e)})}
 }
 
@@ -46,13 +46,30 @@ async function uzLoad(){
  let dec
  try{dec=await session('decoder','466a3932afa45b6fe4ce9c206df5379b9a2d287dd77b147f3e3fb270d75545c4')}
  catch(e){await enc.release();throw e}
- return async samples=>{
+ // Encode a short user-provided context using byte-level vocabulary pieces.
+ // Prefix tokens guide generation but are never included in output or metrics.
+ const encoded=[]
+ for(let i=0;i<bytes.length;i++)if(bytes[i]||i===256)encoded[bytes[i]]=String.fromCharCode(i)
+ function hints(value){
+   const input=Array.from(new TextEncoder().encode(' '+value.trim()),b=>encoded[b]).join('')
+   const prompt=[]
+   for(let start=0;start<input.length&&prompt.length<48;){
+     let end=Math.min(input.length,start+32)
+     while(end>start&&vocab[input.slice(start,end)]===undefined)end--
+     if(end===start)break
+     prompt.push(vocab[input.slice(start,end)])
+     start=end
+   }
+   return prompt.length?[50361,...prompt]:[]
+ }
+ return async (samples,context)=>{
   const {input_features:f}=await extractor(samples)
   msg('Nutq tahlil qilinmoqda. Brauzerda bir necha daqiqa ketishi mumkin.')
   const state=(await enc.run({input_features:new ort.Tensor('float32',f.data,f.dims)}))[enc.outputNames[0]]
   // Start of transcript, Uzbek, transcribe, no token timestamps.
   try{
-  const ids=[50258,50337,50359,50363]
+  const ids=[...(context?hints(context):[]),50258,50337,50359,50363]
+  const prefix=ids.length
   for(let i=0;i<Math.min(120,Math.ceil(samples.length/2000)+12);i++){
    const input_ids=new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length])
    const {logits}=await dec.run({input_ids,encoder_hidden_states:state},['logits'])
@@ -63,14 +80,14 @@ async function uzLoad(){
    if(best===50257)break
    ids.push(best)
    msg('O‘zbekcha nutq · '+(i+1)+' ta token o‘qildi')
-   if(ids.length>=12&&ids.slice(-4).join()===ids.slice(-8,-4).join()){ids.splice(-4);break}
+   if(ids.length>=prefix+8&&ids.slice(-4).join()===ids.slice(-8,-4).join()){ids.splice(-4);break}
   }
-  const str=ids.slice(4).map(i=>byId[i]).join('')
+  const str=ids.slice(prefix).map(i=>byId[i]).join('')
   return decoder.decode(Uint8Array.from(str,ch=>bytes[ch.charCodeAt(0)])).trim()
   }finally{state.dispose()}
  }
 }
-async function uzTranscribe(arr){
+async function uzTranscribe(arr,context){
  uzModel??=await uzLoad()
  const chunks=[]
  for(let start=0,end;start<arr.length;start=end){
@@ -91,7 +108,7 @@ async function uzTranscribe(arr){
   // refer to the original signal, not to the padded model input.
   const clip=new Float32Array(samples.length+32000)
   clip.set(samples,16000)
-  const text=await uzModel(clip)
+  const text=await uzModel(clip,context)
   if(text)chunks.push({timestamp:[start/16000,end/16000],text})
  }
  return {chunks,text:chunks.map(c=>c.text).join(' ')}

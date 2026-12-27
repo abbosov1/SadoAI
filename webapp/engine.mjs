@@ -17,7 +17,7 @@ export async function task(run, stop, status){
   const cancel=()=>abort.abort()
   stop.onclick=cancel
   window.addEventListener('pagehide',cancel,{once:true})
-  const timeout=setTimeout(cancel,600000)
+  const timeout=setTimeout(cancel,3600000)
   try{
     await run(abort.signal)
   }catch(e){

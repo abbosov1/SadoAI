@@ -73,6 +73,35 @@ def exercise(page, base):
     page.click("#sampleAudio")
     if os.environ.get("SADO_MODELS") != "1":
         return
+    import io
+    import zipfile
+    from reportlab.pdfgen.canvas import Canvas
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as doc:
+        doc.writestr("word/document.xml", '<w:document xmlns:w="word"><w:p><w:t>Salom DOCX</w:t></w:p></w:document>')
+    pdf = io.BytesIO()
+    canvas = Canvas(pdf)
+    canvas.drawString(100, 600, "Salom PDF")
+    canvas.save()
+    page.click("#books summary")
+    for ext, content in [("txt", b"Salom TXT"), ("docx", buf.getvalue()), ("pdf", pdf.getvalue())]:
+        page.set_input_files("#documentFile", {"name": "example."+ext, "mimeType":"application/octet-stream","buffer":content})
+        page.wait_for_function("() => !document.getElementById('documentFile').disabled", timeout=45000)
+        print("Studio import",ext,page.inner_text("#readHint"),flush=True)
+        assert "Salom "+ext.upper() in page.input_value("#text")
+    page.fill("#script","Galdim!")
+    page.click("#glossary summary")
+    page.select_option("#region","khorezm")
+    page.click("#reviewText")
+    page.click("#adoptWords")
+    assert page.input_value("#script") == "Keldim!"
+    page.click("#liveTools summary")
+    page.click("#live")
+    page.wait_for_function("() => document.querySelector('#progress').textContent.includes('Tinglayapman')",timeout=12000)
+    page.click("#finishLive")
+    page.wait_for_function("() => !document.getElementById('live').disabled",timeout=15000)
+    assert page.is_enabled("#mic")
+    page.fill("#text","Assalomu alaykum! Bugun Toshkentda havo ochiq.")
     page.select_option("#voice","personal")
     page.click("#go")
     assert "roziligini" in page.inner_text("#status")
@@ -83,6 +112,25 @@ def exercise(page, base):
     assert page.locator("#out audio").count() == 1
     page.wait_for_function("() => document.querySelector('#out audio').duration>0")
     print("OpenVoice seconds",page.locator("#out audio").evaluate("el=>el.duration"),flush=True)
+    with page.expect_download() as generated:
+        page.locator("#out a").click()
+    source = generated.value.path().read_bytes()
+    page.select_option("#voice", "personal")
+    page.set_input_files("#reference", {"name":"synthetic.wav","mimeType":"audio/wav","buffer":source})
+    page.check("#consent")
+    page.fill("#text","Yangi ovoz namunasi tayyor.")
+    page.click("#go")
+    page.wait_for_function("() => !document.querySelector('#go').disabled",timeout=240000)
+    print("Studio reference",page.inner_text("#status"),flush=True)
+    assert page.locator("#out audio").count() == 1
+    page.click("#forget")
+    assert page.input_value("#reference") == "" and not page.is_checked("#consent")
+    page.select_option("#voice","uz")
+    page.fill("#text","Assalomu alaykum, bugun havo ochiq. " * 9)
+    page.click("#go")
+    page.wait_for_function("() => !document.querySelector('#go').disabled",timeout=240000)
+    page.wait_for_function("() => document.querySelector('#out audio')?.duration > 10",timeout=6000)
+    print("Studio long WAV",page.locator("#out audio").evaluate("el=>el.duration"),flush=True)
     failures = []
     for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("base","ru"),("asr","uz"),("translation","uz")]:
         page.goto(base, wait_until="domcontentloaded")
@@ -139,6 +187,14 @@ def exercise(page, base):
                     assert lang + "," in csv and "Review" not in csv
                     if compare:
                         compare_audio(page, lang, value)
+                        if lang == "uz":
+                            page.click("#sampleAudio")
+                            page.uncheck("#denoise")
+                            page.fill("#context","Toshkent, Samarqand, Buxoro, Farg‘ona")
+                            page.click("#transcribe")
+                            page.wait_for_function("() => !document.getElementById('transcribe').disabled",timeout=300000)
+                            print("Studio context",page.input_value("#script"),flush=True)
+                            assert page.input_value("#script").strip()
                 else:
                     page.fill("#script","New sentence")
                     assert not page.input_value("#translated")

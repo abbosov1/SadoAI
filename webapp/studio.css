@@ -1,0 +1,43 @@
+body.lab{background:#f1f4f8;color:#17203b;--line:#dce2ef;--ink:#17203b}
+.lab>main{max-width:1240px;width:94%}
+.lab .cover{border-radius:24px;padding:30px 42px;min-height:190px;background:radial-gradient(ellipse at 82% 140%,#3a8d94 0,transparent 54%),radial-gradient(ellipse at 74% 30%,#493d8e 0,transparent 59%),linear-gradient(112deg,#101931,#18294f);box-shadow:0 10px 26px #14204310;overflow:hidden}
+.lab .cover:before{background:repeating-linear-gradient(90deg,#fff1 0 1px,transparent 1px 32px);opacity:.4;mask-image:linear-gradient(90deg,transparent 35%,black)}
+.lab .cover h1{font-size:clamp(2.7rem,5vw,4rem);letter-spacing:-.065em;margin:6px 0 10px}
+.lab .cover p{max-width:38em}.lab .cover .art{width:32%;opacity:.96}.lab .kicker{letter-spacing:.1em}
+.lab main>.chips{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.lab .desk{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:20px;margin-bottom:32px}
+.lab .desk>section:not(.plain){min-width:0;padding:clamp(18px,2vw,30px);border-radius:22px;box-shadow:0 10px 40px #20345108;margin:0}
+.lab .desk h2{font-size:22px;letter-spacing:-.04em;margin:0 0 20px;display:flex;align-items:center;gap:11px}
+.lab .desk h2:before{content:'01';background:#e9e5fc;color:#5645ad;font:700 13px/34px monospace;text-align:center;width:34px;height:34px;border-radius:12px}
+.lab #asr h2:before{content:'02';color:#016455;background:#d7f4eb}
+.lab #asr h2#translateText{margin:28px 0 9px}.lab #asr h2#translateText:before{content:'03';background:#e5eeff;color:#2a54b6}
+.lab .desk .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lab .desk .grid>*{min-width:0}.lab .desk label{display:block;margin:9px 0 6px;font-size:14px;font-weight:630}
+.lab .desk select,.lab .desk input:not([type=checkbox],[type=file]),.lab .desk textarea{border-radius:12px;border:1px solid #d5deeb;background:#fafbfe;color:#1d3050;width:100%;font-size:15px;max-width:100%;min-width:0}
+.lab .desk select{padding:10px 24px 10px 12px;min-height:45px}
+.lab .desk .grid label>select{margin-top:6px}
+.lab .desk .dropzone{min-height:45px;padding:9px 12px;font-weight:500;line-height:1.3;font-size:13px}
+.lab .desk #text{min-height:150px;font-size:18px;line-height:1.6;padding:16px}
+.lab .desk .line{gap:9px;display:flex;flex-wrap:wrap;margin:10px 0}
+.lab .desk .line>*{width:auto}
+.lab .desk #speed{width:auto;font-weight:500}
+.lab .desk #go,.lab .desk #transcribe,.lab .desk #translate{padding:12px 18px;border-radius:12px;background:#5944be;border:0;color:white;font-size:15px;box-shadow:0 3px 7px #3a2b7d16}
+.lab .desk #transcribe{background:#086d64}
+.lab .desk button:hover:not(:disabled){filter:brightness(.94)}
+.lab .desk #stopVoice,.lab .desk #stopUz{background:#fff2eb;color:#952c12;border:1px solid #ffcdbf}
+.lab .desk #asr .chips{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.lab .desk details{padding:13px 15px;border:1px solid #e2e6f0;border-radius:13px;background:#fcfdff;margin:15px 0}
+.lab .desk summary{font-size:14px;color:#343969;cursor:pointer;line-height:1.5}
+.lab .desk details[open] summary{margin-bottom:12px}
+.lab .desk p,.lab .desk small{font-size:13px;line-height:1.5;font-weight:440;color:#51637f}
+.lab .desk small{display:block;margin-top:6px}
+.lab .desk [role=status]:not(:empty),.lab .desk output:not(:empty){display:block;padding:12px;background:#f1f6fd;border-radius:12px;margin:12px 0;font-size:14px;font-weight:550;white-space:pre-wrap}
+.lab .desk #out:not(:empty){padding:14px;background:#f4f2ff;border-radius:14px}
+.lab .desk #out a{display:block;margin-top:8px;font-size:14px;font-weight:650}
+.lab .desk audio{width:100%;max-width:100%}
+.lab .desk .line #to{max-width:60%}
+.lab .desk #samples{margin-bottom:32px}
+.lab .desk input[type=checkbox]{accent-color:#5944be}
+.lab .desk #cues{max-height:420px;overflow:auto}
+@media(max-width:960px){.lab .desk{grid-template-columns:100%;gap:16px}.lab .cover{padding:24px}}
+@media(max-width:600px){.lab>main{width:92%}.lab .cover{min-height:0;border-radius:18px}.lab .desk .grid{grid-template-columns:100%;gap:3px}.lab .desk h2{font-size:19px}.lab .desk .line{justify-content:start}.lab .desk .line #to{max-width:100%}.lab .desk #go{flex:1 1 160px}.lab main>.chips{gap:6px;margin:13px 0}.lab .desk #text{min-height:120px}}

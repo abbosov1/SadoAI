@@ -56,7 +56,7 @@ function time(ms){
 
 export function subtitles(result,seconds){
   const duration=Math.round(seconds*1000)
-  if(!(duration>0 && duration<=180000))throw Error('Audio davomiyligini tekshiring.')
+  if(!(duration>0 && duration<=1800000))throw Error('Audio davomiyligini tekshiring.')
   const clean=text=>String(text||'').replace(/\s+/gu,' ').trim()
   const rows=(result.chunks||[]).filter(r=>clean(r.text))
   const blocks=[]

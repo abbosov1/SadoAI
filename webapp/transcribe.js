@@ -1,6 +1,9 @@
 import {save} from './tools.js'
 import {measure,summary} from './quality.mjs'
-import {decodeAudio,subtitles} from './audio.mjs'
+import {transcribeFile,dictate,liveLocal} from './stream.mjs'
+import {installReader} from './documents.mjs'
+import {installGlossary} from './words.mjs'
+import {subtitles} from './audio.mjs'
 import {modelJob,task} from './engine.mjs'
 
 const el=id=>document.getElementById(id),msg=v=>el('progress').textContent=v
@@ -13,6 +16,7 @@ function resetTranslation(){
   el('translated').value=''
 }
 function resetTranscript(){
+  el('adoptWords').hidden=true;el('previewWords').textContent=''
   original=null
   editor.value=''
   resetTranslation()
@@ -54,9 +58,9 @@ function offerCues(srt){
   el('useCues').onclick=()=>read(false)
 }
 function select(f){
-  if(f && (!f.size||f.size>40*1024*1024)){
+  if(f && (!f.size||f.size>250*1024*1024)){
     el('clip').value=''
-    msg('40 MB gacha bo‘lgan audio tanlang. Oldingi tanlov saqlandi.')
+    msg('250 MB gacha bo‘lgan audio tanlang. Oldingi tanlov saqlandi.')
     return
   }
   const player=el('listen')
@@ -72,6 +76,7 @@ function select(f){
 el('clip').onchange=e=>{if(e.target.files[0])select(e.target.files[0])}
 el('sampleAudio').onclick=()=>{el('clip').value='';select(null)}
 language.onchange=()=>{
+  el('contextBox').hidden=language.value!=='uz'
   el('sizeLabel').hidden=language.value==='uz'
   resetTranslation()
   if(!file&&original){const draft=editor.value;resetTranscript();editor.value=draft}
@@ -85,7 +90,7 @@ el('to').onchange=resetTranslation
 
 el('mic').onclick=async()=>{
   if(recording){if(recorder?.state==='recording')recorder.stop();return}
-  const inputs=['go','clip','audioLang','sampleAudio','transcribe','translate']
+  const inputs=['go','clip','audioLang','sampleAudio','transcribe','translate','live','documentFile']
   const mic=el('mic')
   let stream,timer,failed=false
   function cleanup(){
@@ -128,25 +133,54 @@ el('transcribe').onclick=()=>task(async signal=>{
     data=await response.blob()
   }
   msg('Audio ochilmoqda…')
-  const arr=await decodeAudio(data), seconds=arr.length/16000
-  signal.throwIfAborted()
-  msg('Whisper yuklanmoqda…')
-  const uz=lang==='uz'
-  const base=!uz&&el('asrSize').value==='base'
+  const {result,seconds}=await transcribeFile(data,recognizer(signal),signal,msg)
+  accept(result,seconds)
+},el('stopUz'),msg)
+
+function recognizer(signal){
+  const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
+  const denoise=el('denoise').checked,context=el('context').value.trim()
+  return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
+    {arr,lang,base,denoise,context},signal,show,[arr.buffer])
+}
+function accept(result,seconds){
+  const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked
-  const result=await modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
-    {arr,lang,base,denoise},signal,msg,[arr.buffer])
   const text=result?.text?.trim()
   if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
   const srt=subtitles(result,seconds)
   resetTranscript()
-  original={text,lang,id:++sampleId,model:(uz?'uz-small':base?'base':'tiny')+(denoise?'-filter':'')}
+  original={text,lang,id:++sampleId,model:(uz?'uz-small':base?'base':'tiny')+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
   offerCues(srt)
   editor.value=text
   el('subtitles').hidden=false
   el('subtitles').onclick=()=>save('sado.srt',srt)
   msg('Tayyor. SRT va baholashda asl natija saqlanadi. Ismlar, sonlar va vaqtni tekshiring.')
+}
+
+el('live').onclick=()=>task(async signal=>{
+  const finish=el('finishLive'),draft=el('dictation')
+  const update=text=>draft.textContent=text
+  update('')
+  finish.hidden=false;finish.disabled=false
+  msg('Mikrofon tayyorlanmoqda…')
+  try{
+    if(el('liveMode').value==='service'){
+      const text=await dictate(language.value,signal,update,finish)
+      signal.throwIfAborted()
+      if(!text.trim())throw Error('Nutq topilmadi.')
+      resetTranscript()
+      editor.value=text
+      msg('Diktovka tayyor. Brauzer xizmati vaqt belgilarini bermaydi.')
+    }else{
+      const {result,seconds}=await liveLocal(signal,recognizer(signal),update,finish,msg)
+      accept(result,seconds)
+    }
+    update('')
+  }finally{finish.hidden=true}
 },el('stopUz'),msg)
+installReader()
+installGlossary()
 
 el('translate').onclick=()=>task(async signal=>{
   const text=editor.value.trim(),src_lang=codes[language.value],tgt_lang=el('to').value
