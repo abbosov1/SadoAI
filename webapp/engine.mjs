@@ -10,7 +10,7 @@ export async function task(run, stop, status){
   if(busy){status('Avval joriy amalni tugating.');return}
   busy=true
   const abort=new AbortController()
-  const controls=[...document.querySelectorAll('#tts select,#tts textarea,#tts button,#asr select,#asr input,#asr textarea,#asr button')]
+  const controls=[...document.querySelectorAll('#tts input,#tts select,#tts textarea,#tts button,#asr select,#asr input,#asr textarea,#asr button')]
   const previous=controls.map(el=>el.disabled)
   for(const el of controls)el.disabled=true
   stop.hidden=false;stop.disabled=false

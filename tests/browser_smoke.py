@@ -73,6 +73,16 @@ def exercise(page, base):
     page.click("#sampleAudio")
     if os.environ.get("SADO_MODELS") != "1":
         return
+    page.select_option("#voice","personal")
+    page.click("#go")
+    assert "roziligini" in page.inner_text("#status")
+    page.select_option("#voice","man")
+    page.click("#go")
+    page.wait_for_function("() => !document.querySelector('#go').disabled",timeout=300000)
+    print("OpenVoice",page.inner_text("#status"),flush=True)
+    assert page.locator("#out audio").count() == 1
+    page.wait_for_function("() => document.querySelector('#out audio').duration>0")
+    print("OpenVoice seconds",page.locator("#out audio").evaluate("el=>el.duration"),flush=True)
     failures = []
     for kind, lang in [("tts","uz"),("tts","ru"),("tts","en"),("asr","en"),("asr","ru"),("base","ru"),("asr","uz"),("translation","uz")]:
         page.goto(base, wait_until="domcontentloaded")

@@ -82,7 +82,7 @@ for(const f of document.querySelectorAll('input[type=file]:not([hidden])')){
   get('#photo').closest('label').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();get('#photo').click()}}
  }
  if(page==='speech'){
-  count(get('#text'),220,'#go')
+  count(get('#text'),12000,'#go')
   const listen=bar(get('#translated'))
   listen.append(action('Tarjimani nusxalash',()=>copy(get('#translated').value)),action('Ovozga o‘tkazish',()=>{
    const v=get('#translated').value.trim()
