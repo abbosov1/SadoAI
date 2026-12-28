@@ -50,7 +50,7 @@ async function wordDocument(data){
       const doc=new DOMParser().parseFromString(xml,'application/xml')
       if(doc.querySelector('parsererror'))break
       const tags=(e,k)=>[...e.getElementsByTagNameNS('*',k)]
-      return tags(doc,'p').map(p=>tags(p,'t').map(t=>t.textContent).join('')).join('\n')
+      return tags(doc,'p').map(p=>[...p.getElementsByTagNameNS('*','*')].map(t=>t.localName==='t'?t.textContent:['tab','br','cr'].includes(t.localName)&&t.parentElement?.localName==='r'?' ':'').join('')).join('\n')
     }
     p+=46+n+short(p+30)+short(p+32)
   }

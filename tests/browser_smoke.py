@@ -47,6 +47,54 @@ def compare_audio(page, lang, original):
         print("Sample errors",lang,condition,stats["edits"],"/",stats["total"],text[:160],flush=True)
 
 
+def exercise_docx(page):
+    """Generated Word package: literal run text, tabs, breaks and paragraph controls."""
+    import io
+    import zipfile
+
+    namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    fixtures = [
+        ("delimiters",
+         "<w:p><w:r><w:t>Narx</w:t></w:r><w:r><w:tab/></w:r>"
+         "<w:r><w:t>500</w:t></w:r><w:r><w:br/></w:r>"
+         "<w:r><w:t>dollar</w:t><w:cr/><w:t>Jami</w:t></w:r></w:p>",
+         "Narx 500 dollar Jami"),
+        ("split-runs",
+         '<w:p><w:r><w:t>Tosh</w:t></w:r><w:r><w:t>kent</w:t></w:r>'
+         '<w:r><w:t xml:space="preserve"> shahar</w:t></w:r></w:p>',
+         "Toshkent shahar"),
+        ("paragraphs",
+         "<w:p><w:r><w:t>bir</w:t></w:r></w:p>"
+         "<w:p><w:r><w:t>ikki</w:t></w:r></w:p>", "bir ikki"),
+        ("tab-stop",
+         '<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="1440"/></w:tabs></w:pPr>'
+         "<w:r><w:t>Tosh</w:t></w:r><w:r><w:t>kent</w:t></w:r></w:p>",
+         "Toshkent"),
+    ]
+    for name, body, expected in fixtures:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as doc:
+            doc.writestr("[Content_Types].xml",
+                         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                         '<Override PartName="/word/document.xml" '
+                         'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+                         '</Types>')
+            doc.writestr("_rels/.rels",
+                         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+                         'Target="word/document.xml"/></Relationships>')
+            doc.writestr("word/document.xml",
+                         f'<w:document xmlns:w="{namespace}"><w:body>{body}</w:body></w:document>')
+        page.set_input_files("#documentFile", {"name": name + ".docx",
+                                             "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                             "buffer": buf.getvalue()})
+        page.wait_for_function("() => !document.getElementById('documentFile').disabled", timeout=45000)
+        actual = page.input_value("#text")
+        assert actual == expected, (name, actual, expected)
+        print("DOCX Word run regression", name, "OK", flush=True)
+
+
 def exercise(page, base):
     page.on("pageerror", lambda e: print("page error", str(e)[:200], flush=True))
     page.on("requestfailed", lambda req: print("request failed", req.url.split("?")[0][:150], flush=True))
@@ -76,20 +124,17 @@ def exercise(page, base):
     page.wait_for_function("() => document.querySelector('#listen').src.startsWith('blob:')")
     assert page.is_enabled("#transcribe")
     page.click("#sampleAudio")
+    page.click("#books summary")
+    exercise_docx(page)
     if os.environ.get("SADO_MODELS") != "1":
         return
     import io
-    import zipfile
     from reportlab.pdfgen.canvas import Canvas
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as doc:
-        doc.writestr("word/document.xml", '<w:document xmlns:w="word"><w:p><w:t>Salom DOCX</w:t></w:p></w:document>')
     pdf = io.BytesIO()
     canvas = Canvas(pdf)
     canvas.drawString(100, 600, "Salom PDF")
     canvas.save()
-    page.click("#books summary")
-    for ext, content in [("txt", b"Salom TXT"), ("docx", buf.getvalue()), ("pdf", pdf.getvalue())]:
+    for ext, content in [("txt", b"Salom TXT"), ("pdf", pdf.getvalue())]:
         page.set_input_files("#documentFile", {"name": "example."+ext, "mimeType":"application/octet-stream","buffer":content})
         page.wait_for_function("() => !document.getElementById('documentFile').disabled", timeout=45000)
         print("Studio import",ext,page.inner_text("#readHint"),flush=True)
