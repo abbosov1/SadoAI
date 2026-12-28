@@ -1,5 +1,9 @@
 # Loyiha yangiliklari
 
+## 2026-12-28 · DOCX matnida so‘z chegaralarini saqlash
+
+Word hujjatlaridagi matn o‘qish vositasida bevosita matn run ichidagi tab (`w:tab`), satr uzilishi (`w:br`) va qaytish (`w:cr`) bo‘sh joyga aylantiriladi. Masalan, `Narx` + tab + `500` + satr uzilishi + `dollar` + qaytish + `Jami` avval `Narx500dollarJami` chiqarsa, yangi ajratishda `Narx 500 dollar Jami` chiqadi. Oddiy formatlash tufayli bo‘lingan `Tosh` va `kent` bir so‘zligicha qoladi; paragraf va tab-stop sozlamalari ham tekshirildi. Haqiqiy generatsiya qilingan DOCX paketlari bilan Node orqali (XML DOM mos adapteri bilan) eski ajratish 3/4, yangi ajratish 4/4 aniq mos keldi. `python tests/browser_smoke.py` ichiga to‘rtta brauzer regressiyasi qo‘shildi; bu o‘zgarish model vaznlarini yoki TTS/ASR aniqligini o‘zgartirmaydi.
+
 ## 2026-12-27 · Farg‘ona va Xorazmdan o‘qib berilgan matnlar
 
 [UzbekVoice sinovida](https://github.com/abbosov1/SadoAI/actions/runs/52072411071) har hududdan 12 xil ishtirokchining bittadan yozuvi olindi. [Manba](https://huggingface.co/datasets/DavronSherbaev/uzbekvoice-filtered) bo‘yicha hudud gapiruvchiga tegishli. Yozuvlarda adabiy matn o‘qiladi. Bu kichik tanlama erkin suhbatdagi sheva shakllarini, bir hududning barcha vakillarini yoki yangi so‘zlarni tanish darajasini o‘lchamaydi. Ma’lumotlar modellarning o‘qitish to‘plamiga kirgan-kirmagani noma’lum.
