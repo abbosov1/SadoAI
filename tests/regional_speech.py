@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 from scipy.signal import resample_poly
 import soundfile as sf
 
+from regional_pairs import paired_edits
 from uz_assets import fetch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from serve_web import Site, ThreadingHTTPServer, materialize
@@ -85,9 +86,12 @@ def compare(page, url, model, groups):
         if model == "khorezm" and group != "khorezm":
             continue
         settings = {"uz": [""], "khorezm": [group]}.get(model, ["", group])
+        # Keep only edit/word pairs for this group's two runs, in clip order.
+        scores = {}
         for region in settings:
             page.select_option("#region", region)
             errors = words = 0
+            clip_scores = []
             for pcm, gold in samples:
                 page.set_input_files("#clip", {"name":"clip.wav", "mimeType":"audio/wav", "buffer":pcm})
                 page.click("#transcribe")
@@ -101,8 +105,16 @@ def compare(page, url, model, groups):
                 }""", gold)
                 errors += score["edits"]
                 words += score["total"]
+                if len(settings) == 2:
+                    clip_scores.append((score["edits"], score["total"]))
             print("Bench", model, group, region or "general", len(samples), errors, words,
                   round(100*errors/words, 2), flush=True)
+            if len(settings) == 2:
+                scores[region] = clip_scores
+        if len(settings) == 2:
+            paired = paired_edits(scores[""], scores[group])
+            print("Paired", model, group, "general-to-matching",
+                  *(f"{name}={value}" for name, value in paired.items()), flush=True)
 
 
 if __name__ == "__main__":

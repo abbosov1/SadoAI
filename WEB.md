@@ -74,6 +74,10 @@ Run **Regional Uzbek speech** manually from GitHub Actions. The four jobs use th
 
 Take up to 12 distinct prompts per region, 2–12 seconds each, in dataset order, prioritizing distinct speaker IDs and allowing at most two recordings per ID per group. Resample to mono 16 kHz WAV. Run each clip through the real studio interface and compare its unedited text with the reference using the app’s case, apostrophe and punctuation normalization. Report total word edits divided by reference words. The browser workers run twice per group, with and without the corresponding hint. The native Uzbek Turbo is the baseline for both groups. The native Khorezm Turbo runs on Khorezm only. The test does not persist recordings, transcripts or speaker IDs.
 
+For future runs, the browser benchmark also emits a `Paired` line after the two existing `Bench` lines. In identical clip order it compares neutral vs matching-hint word-edit counts: clips improved (fewer edits), harmed (more edits), unchanged (same edit count), and net edits (hinted minus neutral, negative is better). It validates equal clip and per-clip reference-word counts; it logs only aggregates and uses the same inference runs with no additional inference. Equal edits on a clip do not mean identical transcripts, and equal corpus totals may hide improved and harmed clips. Old archived `Bench` totals cannot recover the paired counts. Native single-setting runs do not emit a paired comparison. This instrumentation is not a new audio/model result or a reason to change the default model or hint.
+
+A deliberately mismatched hint is not part of the default run. If separately authorized in a future experiment, run it on the same ordered clips with fixed model/settings and compare against neutral separately, retaining aggregate paired counts only. Do not infer dialect accuracy from speaker-reported region.
+
 To reproduce on Ubuntu, install Chrome and run the following from the repository. For browser-only tests, a separate Python 3.12 virtual environment with the four listed packages is sufficient. The example uses CPU for a direct comparison with the hosted runner.
 
 ```bash
