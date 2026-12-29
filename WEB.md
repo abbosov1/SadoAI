@@ -88,3 +88,18 @@ for model in ovoz large uz khorezm; do
     python tests/regional_speech.py "$model" --device cpu
 done
 ```
+
+
+## Synthetic quiet-ending diagnostic (2026-12-29)
+
+Run `node --test test_quiet_tail.mjs` from the repository root. This deterministic 24 kHz generated-PCM test uses a 200 ms strong tone and a 100 ms quiet marker, plus controls. It invokes the existing `levelVoice` and WAV `combine` functions; a decoder stub supplies synthetic mono PCM, not browser decoding or synthesized speech. Source-frame retention is measured by buffer window intersection, not audibility.
+
+| Fixture | Current retained marker frames / 2400 | Test-only full-length control |
+|---|---:|---:|
+| Weak 0.003 amplitude, after one-second gap | 0 | 2400 |
+| Louder 0.015 amplitude, same gap | 2400 | 2400 |
+| Adjacent weak 0.001 amplitude | 1920 | 2400 |
+
+The retained-length diagnostic prints measured results and does not require the known weak marker loss to persist. The full-length control holds filter/gain/limiter/fade math constant while disabling edge trimming for comparison only; it is **not** a production implementation or a recommended default. The test separately checks ordinary silent edges, pure silence and invalid samples, planned two-chunk PCM and exact gap, and original delivery bypass. Production processing is unchanged.
+
+A quiet generated marker is not an Uzbek phrase ending, and retaining source frames does not demonstrate intelligibility or perceptual naturalness. This identifies a potentially important post-synthesis failure mode, not evidence that Ovoz actually clips speech. Before changing behavior, compare the same authorized raw model synthesis against the processed version, with meaning-bearing final consonants and pause cases; assess human ending completeness separately from listening naturalness and ASR round-trip WER. A no-trim approach may retain unwanted silence or noise. No model weights, downloads, real audio or deployment were used for this diagnostic.
