@@ -12,6 +12,14 @@ export function spokenUz(raw,dictionary=''){
     if(a&&b&&b.length<=60)names.set(key(a),b)
   }
   let text=raw.normalize('NFC').replace(/[\u202f\u00a0]/gu,' ')
+    // Currency suffix disambiguates repeated three-digit groups before decimal expansion.
+    // Leave single/mixed separators, identifiers, and IPv4-like dot tokens unchanged.
+    .replace(/(^|[\s(])([-−]?)([1-9]\d{0,2}([,.])\d{3}(?:\4\d{3}){1,2})(?= +(?:UZS|USD|EUR|so[’‘ʻʼ'\x60]m|dollar|yevro)(?=$|[\s,;:!?)]|\.(?=\s|$)))/gu,
+      (raw,lead,sign,amount,sep)=>{
+        const groups=amount.split(sep),joined=groups.join('')
+        if(joined.length>=12||sep==='.'&&groups.length===4&&groups.every(x=>+x<=255))return raw
+        return lead+sign+joined
+      })
     .replace(/[\p{L}’‘ʻʼ'\x60]+/gu,w=>names.get(key(w))??(Object.hasOwn(acronyms,w)?acronyms[w]:w))
     .replace(/\+998(?:[ -]?\d){9}(?!\d)/gu,s=>'plyus '+Array.from(s.replace(/\D/g,''),n=>digits[n]).join(' '))
     .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,(s,y,m,d)=>{
