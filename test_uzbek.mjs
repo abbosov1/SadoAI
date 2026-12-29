@@ -75,3 +75,162 @@ test('edited vocabulary keeps names and apostrophes without duplicates or number
   assert.equal(learnContext('Samarkanga','Samarqandga keldik'),'Samarqandga, keldik')
   assert.equal(learnContext('','uzunroq','a'.repeat(158)),'a'.repeat(158))
 })
+
+test('Repeated three-digit separators are grouped only in explicit currency contexts',()=>{
+  for(const [input,spaced] of [
+    ['Narxi 12,345,678 UZS.','Narxi 12\u202f345\u202f678 UZS.'],
+    ['Narxi 12.345.678 UZS.','Narxi 12 345 678 UZS.'],
+    ['Narxi 12.345.678 so‘m.','Narxi 12 345 678 so‘m.'],
+    ['Narxi −12,345,678 UZS.','Narxi −12 345 678 UZS.'],
+    ['Narxi 1,234,567,890 USD.','Narxi 1 234 567 890 USD.'],
+    ['Narxi 12.345.678 yevro.','Narxi 12 345 678 yevro.'],
+    ['Narxi (12,345,678 EUR).','Narxi (12 345 678 EUR).']
+  ])assert.deepEqual(readingPlan(input),readingPlan(spaced),input)
+  assert.equal(spokenUz('Narxi 12,345,678 UZS.'),'narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm.')
+})
+test('Ambiguous, malformed, identifier, version, IP and existing reading cases stay frozen',()=>{
+  const prior=[
+  [
+    "Sana 14.02.2027.",
+    "sana oʻn toʻrtinchi fevral ikki ming yigirma yettinchi yil."
+  ],
+  [
+    "Foiz 5,05%.",
+    "foiz besh butun yuzdan besh foiz."
+  ],
+  [
+    "Harorat −5,5 °C.",
+    "harorat minus besh butun oʻndan besh daraja selsiy."
+  ],
+  [
+    "Narxi 12,345 UZS.",
+    "narxi oʻn ikki butun mingdan uch yuz qirq besh soʻm."
+  ],
+  [
+    "Narxi 12.345 UZS.",
+    "narxi oʻn ikki butun mingdan uch yuz qirq besh soʻm."
+  ],
+  [
+    "Narxi 12,345.678 UZS.",
+    "narxi oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm."
+  ],
+  [
+    "Narxi 12,34,567 UZS.",
+    "narxi oʻn ikki butun yuzdan oʻttiz toʻrt,besh yuz oltmish yetti soʻm."
+  ],
+  [
+    "Narxi 12,345,678.90 UZS.",
+    "narxi oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz butun yuzdan toʻqson soʻm."
+  ],
+  [
+    "Narxi 001,234,567 UZS.",
+    "narxi bir butun mingdan ikki yuz oʻttiz toʻrt,besh yuz oltmish yetti soʻm."
+  ],
+  [
+    "IP 192.168.001.001 UZS.",
+    "ip yuz toʻqson ikki.yuz oltmish sakkiz.bir.bir soʻm."
+  ],
+  [
+    "IP 192.168.100.100.",
+    "ip yuz toʻqson ikki.yuz oltmish sakkiz.yuz.yuz."
+  ],
+  [
+    "v12.345.678 UZS.",
+    "v12.uch yuz qirq besh.olti yuz yetmish sakkiz soʻm."
+  ],
+  [
+    "ID-12,345,678 UZS.",
+    "id-oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm."
+  ],
+  [
+    "ID_12,345,678 UZS.",
+    "id_12,uch yuz qirq besh butun mingdan olti yuz yetmish sakkiz soʻm."
+  ],
+  [
+    "12,345,678 UZS-A",
+    "oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm-a"
+  ],
+  [
+    "12,345,678 UZSD",
+    "oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz uzsd"
+  ],
+  [
+    "12,345,678 UZS.2027",
+    "oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm.ikki ming yigirma yetti"
+  ],
+  [
+    "12,345,678",
+    "oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz"
+  ],
+  [
+    "123,456,789,123 UZS.",
+    "yuz yigirma uch butun mingdan toʻrt yuz ellik olti,yetti yuz sakson toʻqqiz butun mingdan yuz yigirma uch soʻm."
+  ],
+  [
+    "1.234.567.890.123 UZS.",
+    "bir.ikki yuz oʻttiz toʻrt.besh yuz oltmish yetti.sakkiz yuz toʻqson.yuz yigirma uch soʻm."
+  ],
+  [
+    "Narxi 12 345 678 UZS.",
+    "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."
+  ],
+  [
+    "Sana 2027-01-02.",
+    "sana ikkinchi yanvar ikki ming yigirma yettinchi yil."
+  ]
+]
+  for(const [input,expected] of prior)assert.equal(readingPlan(input).map(p=>p.text).join(' '),expected,input)
+})
+
+import {readFileSync} from 'node:fs'
+import {passages} from './webapp/studio.mjs'
+
+test('Actual preview and default synthesis handler dispatch the same grouped-currency plan; original stays raw',async()=>{
+  const old={document:globalThis.document,Option:globalThis.Option,harness:globalThis.__currencyHarness}
+  const elements=new Map(),calls=[],combined=[]
+  const make=()=>({value:'',textContent:'',hidden:false,checked:false,append(){},
+    replaceChildren(...items){if(items[0]?.value!==undefined)this.value=items[0].value}})
+  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)}
+  for(const [k,v] of Object.entries({lang:'uz',delivery:'natural',speed:'1',steps:'20'}))get(k).value=v
+  globalThis.document={getElementById:get,createElement:make}
+  globalThis.Option=class{constructor(label,value){this.label=label;this.value=value}}
+  globalThis.__currencyHarness={calls,combined,passages}
+  const asModule=s=>'data:text/javascript;charset=utf-8,'+encodeURIComponent(s)
+  const realNarration=new URL('./webapp/narration.mjs',import.meta.url).href
+  const stubNative=asModule("export const localMode=false,localRequest=()=>{throw Error('unexpected native call')}")
+  const stubStudio=asModule("export const passages=globalThis.__currencyHarness.passages,decodeMono=()=>{throw Error('unexpected audio decode')},encodeWav=()=>{throw Error('unexpected audio encode')},combine=async(blobs,plan)=>{globalThis.__currencyHarness.combined.push(plan);return new Blob([new Uint8Array(64)])}")
+  const stubEngine=asModule("export const task=fn=>fn(new AbortController().signal),release=()=>{},modelJob=async(tag,path,args)=>{globalThis.__currencyHarness.calls.push({tag,path,args});return new Uint8Array(64)}")
+  const stubTools=asModule("export const save=()=>{}")
+  try{
+    const source=readFileSync(new URL('./webapp/synthesis.mjs',import.meta.url),'utf8')
+      .replace("'./native.mjs'",JSON.stringify(stubNative))
+      .replace("'./narration.mjs'",JSON.stringify(realNarration))
+      .replace("'./studio.mjs'",JSON.stringify(stubStudio))
+      .replace("'./engine.mjs'",JSON.stringify(stubEngine))
+      .replace("'./tools.js'",JSON.stringify(stubTools))
+    await import(asModule(source))
+    const raw='Narxi 12,345,678 UZS.'
+    const expected=readingPlan('Narxi 12 345 678 UZS.')
+    assert.equal(get('voice').value,'uz')
+    get('text').value=raw
+    get('sayPreview').onclick()
+    assert.equal(get('spokenPreview').textContent,expected.map(p=>p.text).join(' '))
+    await get('go').onclick()
+    assert.deepEqual(combined[0],expected)
+    assert.deepEqual(calls.map(c=>c.args.text),expected.map(p=>p.text))
+    assert.ok(calls.every(c=>c.tag==='tts-uz'&&c.path==='./voice/speech.mjs'&&c.args.voice==='uz'))
+    assert.deepEqual(calls.map(c=>[c.args.speed,c.args.shift,c.args.range]),expected.map(p=>[p.rate,p.shift,p.range]))
+    get('delivery').value='original'
+    get('sayPreview').onclick()
+    assert.equal(get('spokenPreview').textContent,'Oldingi rejim talaffuz lug‘atini ishlatmaydi.')
+    await get('go').onclick()
+    assert.equal(combined[1],null)
+    assert.equal(calls.at(-1).args.text,raw)
+    get('text').oninput()
+  }finally{
+    for(const [key,value] of Object.entries({document:old.document,Option:old.Option,__currencyHarness:old.harness})){
+      if(value===undefined)delete globalThis[key]
+      else globalThis[key]=value
+    }
+  }
+})
