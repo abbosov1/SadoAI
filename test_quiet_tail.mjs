@@ -115,7 +115,7 @@ test('WAV combine uses planned leveler and exact pause, original bypasses it',as
         const sample=i=>view.getInt16(44+i*2,true)
         for(let i=0;i<spacing;i++)assert.equal(sample(chunk.length+i),0)
         for(let i=0;i<chunk.length;i++){
-          const expected=Math.round(Math.max(-1,Math.min(1,chunk[i]))*32767)
+          const expected=Math.round(Math.max(-1,Math.min(1,chunk[i]))*32767)||0
           assert.equal(sample(i),expected)
           assert.equal(sample(chunk.length+spacing+i),expected)
         }
