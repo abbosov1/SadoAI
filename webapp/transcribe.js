@@ -22,6 +22,9 @@ function setOutcome(outcome,label=''){
 async function recognitionRun(signal,run){
   setOutcome('running',original?'Oldingi natija · '+original.model+' · yangi tahlil davom etmoqda':'Tahlil davom etmoqda')
   el('qualityScore').textContent=''
+  // The editor preserves the earlier draft, but subtitles are no longer current.
+  el('editSrt').hidden=el('subtitles').hidden=el('useEdits').hidden=true
+  el('editedSrt').onclick=el('useCues').onclick=el('subtitles').onclick=null
   try{await run();signal.throwIfAborted()}
   catch(e){
     const cancelled=signal.aborted
@@ -109,7 +112,7 @@ language.onchange=()=>{
 }
 function updateEdits(){
   el('secondModel').hidden=original?.lang!=='uz'||!original.fromFile||language.value!=='uz'
-  el('useEdits').hidden=original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
+  el('useEdits').hidden=!['completed','completed-empty'].includes(resultState())||original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
 }
 el('useEdits').onclick=()=>{
   if(original?.lang!=='uz'||language.value!=='uz')return
@@ -242,8 +245,8 @@ function accept(result,seconds,fromFile=false){
   original.alternate=el('uzModel').value==='ovoz'?'large':'ovoz'
   el('secondModel').textContent=original.alternate==='large'
     ?'GigaAM bilan solishtirish · 592 MB':'Ovoz STT bilan solishtirish · 235 MB'
-  updateEdits()
   setOutcome(text?'completed':'completed-empty','Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'+(text?'':' · nutq topilmadi'))
+  updateEdits()
   if(text&&uz&&(dialect||el('terms').value.trim()||el('context').value.trim())){
     el('reviewText').onclick()
     if(!el('adoptWords').hidden)el('glossary').open=true
