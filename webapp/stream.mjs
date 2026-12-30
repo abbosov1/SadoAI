@@ -43,7 +43,7 @@ export function appendResult(out,result,start,seconds){
   out.push(...cues)
 }
 function requireResult(result){
-  if(typeof result?.text!=='string'||(result.chunks!=null&&!Array.isArray(result.chunks)))throw Error('Model natijasi yaroqsiz.')
+  if(!result||(result.text!=null&&typeof result.text!=='string')||(result.chunks!=null&&!Array.isArray(result.chunks))||!(typeof result.text==='string'||Array.isArray(result.chunks)))throw Error('Model natijasi yaroqsiz.')
   return result
 }
 export async function transcribeFile(blob,recognize,signal,progress){
