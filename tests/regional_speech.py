@@ -88,6 +88,7 @@ def compare(page, url, model, groups):
         settings = {"uz": [""], "khorezm": [group]}.get(model, ["", group])
         # Keep only edit/word pairs for this group's two runs, in clip order.
         scores = {}
+        completed = []
         for region in settings:
             page.select_option("#region", region)
             errors = words = 0
@@ -113,11 +114,14 @@ def compare(page, url, model, groups):
                 words += score["total"]
                 if len(settings) == 2:
                     clip_scores.append((score["edits"], score["total"]))
-            print("Outcomes", model, group, region or "general", "completed", scored, "empty", empty, flush=True)
-            print("Bench", model, group, region or "general", len(samples), errors, words,
-                  round(100*errors/words, 2), flush=True)
+            completed.append((region, scored, empty, errors, words))
             if len(settings) == 2:
                 scores[region] = clip_scores
+        # Commit the group's aggregate only when every planned setting completed.
+        for region, scored, empty, errors, words in completed:
+            print("Outcomes", model, group, region or "general", "completed", scored, "empty", empty, flush=True)
+            print("Bench", model, group, region or "general", scored, errors, words,
+                  round(100*errors/words, 2), flush=True)
         if len(settings) == 2:
             paired = paired_edits(scores[""], scores[group])
             print("Paired", model, group, "general-to-matching",
