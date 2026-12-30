@@ -13,6 +13,26 @@ const editor=el('script'),language=el('audioLang')
 const codes={uz:'uzn_Latn',en:'eng_Latn',ru:'rus_Cyrl'}
 let file=null, recorder, src, recording=false, original=null, sampleId=0
 const rows=new Map()
+const resultState=()=>el('recognizedBy').dataset.outcome
+function setOutcome(outcome,label=''){
+  el('recognizedBy').dataset.outcome=outcome
+  el('recognizedBy').textContent=label
+}
+// Keep the previous draft available on failure, but never score it as the new run.
+async function recognitionRun(signal,run){
+  setOutcome('running',original?'Oldingi natija · '+original.model+' · yangi tahlil davom etmoqda':'Tahlil davom etmoqda')
+  el('qualityScore').textContent=''
+  // The editor preserves the earlier draft, but subtitles are no longer current.
+  el('editSrt').hidden=el('subtitles').hidden=el('useEdits').hidden=true
+  el('editedSrt').onclick=el('useCues').onclick=el('subtitles').onclick=null
+  try{await run();signal.throwIfAborted()}
+  catch(e){
+    const cancelled=signal.aborted
+    const label=cancelled?'Tahlil bekor qilindi':'Tahlil bajarilmadi'
+    setOutcome(cancelled?'cancelled':'failed',label+(original?' · oldingi natija: '+original.model:''))
+    throw e
+  }
+}
 
 function resetTranslation(){
   el('translated').value=''
@@ -22,7 +42,7 @@ function resetTranscript(){
   original=null
   el('secondModel').hidden=el('comparePrev').hidden=el('useEdits').hidden=true
   el('previousModel').textContent=el('previousText').textContent=''
-  el('recognizedBy').textContent=''
+  setOutcome('idle')
   editor.value=''
   resetTranslation()
   el('gold').value=''
@@ -92,7 +112,7 @@ language.onchange=()=>{
 }
 function updateEdits(){
   el('secondModel').hidden=original?.lang!=='uz'||!original.fromFile||language.value!=='uz'
-  el('useEdits').hidden=original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
+  el('useEdits').hidden=!['completed','completed-empty'].includes(resultState())||original?.lang!=='uz'||language.value!=='uz'||original.text===editor.value.trim()
 }
 el('useEdits').onclick=()=>{
   if(original?.lang!=='uz'||language.value!=='uz')return
@@ -164,7 +184,7 @@ el('secondModel').onclick=()=>{
   el('uzModel').dispatchEvent(new Event('change'))
   el('transcribe').click()
 }
-el('transcribe').onclick=()=>task(async signal=>{
+el('transcribe').onclick=()=>task(signal=>recognitionRun(signal,async()=>{
   const lang=language.value
   let data=file
   if(!data){
@@ -174,8 +194,9 @@ el('transcribe').onclick=()=>task(async signal=>{
   }
   msg('Audio ochilmoqda…')
   const {result,seconds}=await transcribeFile(data,recognizer(signal),signal,msg)
+  signal.throwIfAborted()
   accept(result,seconds,true)
-},el('stopUz'),msg)
+}),el('stopUz'),msg)
 
 function recognizer(signal){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
@@ -201,9 +222,9 @@ function recognizer(signal){
 function accept(result,seconds,fromFile=false){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked
-  const text=result?.text?.trim()
-  if(!text)throw Error('Nutq topilmadi. Yozuvni tekshiring.')
-  const srt=subtitles(result,seconds)
+  if(typeof result?.text!=='string'||!Array.isArray(result.chunks))throw Error('Model natijasi yaroqsiz.')
+  const text=result.text.trim()
+  const srt=text?subtitles(result,seconds):null
   const same=fromFile&&original?.fromFile&&original.lang===lang
   const previous=same?original:null, draft=editor.value, reference=el('gold').value
   resetTranscript()
@@ -212,30 +233,32 @@ function accept(result,seconds,fromFile=false){
     el('comparePrev').hidden=false
     el('comparePrev').open=true
     el('previousModel').textContent=previous.model
-    el('previousText').textContent=previous.text+(draft!==previous.text&&draft.trim()?'\n\nTahriringiz · '+draft:'')
+    el('previousText').textContent=(previous.text||'(Nutq topilmadi)')+(draft!==previous.text&&draft.trim()?'\n\nTahriringiz · '+draft:'')
   }
   const ovoz=uz&&el('uzModel').value!=='whisper'
   const dialect=el('region').value
   const native=uz&&el('uzModel').value==='native'
   const source=native?(dialect==='khorezm'?'turbo-khorezm':'turbo-uz'):ovoz?(el('uzModel').value==='large'?'giga-600m':'ovoz-220m')+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
   original={text,lang,fromFile,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
-  offerCues(srt)
+  if(srt)offerCues(srt)
   editor.value=text
   original.alternate=el('uzModel').value==='ovoz'?'large':'ovoz'
   el('secondModel').textContent=original.alternate==='large'
     ?'GigaAM bilan solishtirish · 592 MB':'Ovoz STT bilan solishtirish · 235 MB'
+  setOutcome(text?'completed':'completed-empty','Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'+(text?'':' · nutq topilmadi'))
   updateEdits()
-  el('recognizedBy').textContent='Asl natija · '+original.model+' · '+result.chunks.length+' ta bo‘lak'
-  if(uz&&(dialect||el('terms').value.trim()||el('context').value.trim())){
+  if(text&&uz&&(dialect||el('terms').value.trim()||el('context').value.trim())){
     el('reviewText').onclick()
     if(!el('adoptWords').hidden)el('glossary').open=true
   }
-  el('subtitles').hidden=false
-  el('subtitles').onclick=()=>save('sado.srt',srt)
-  msg('Tayyor. SRT va baholashda asl natija saqlanadi. Ismlar, sonlar va vaqtni tekshiring.')
+  if(srt){
+    el('subtitles').hidden=false
+    el('subtitles').onclick=()=>save('sado.srt',srt)
+  }
+  msg(text?'Tayyor. SRT va baholashda asl natija saqlanadi. Ismlar, sonlar va vaqtni tekshiring.':'Tahlil tugadi, nutq topilmadi. Agar yozuvda nutq bo‘lsa, to‘g‘ri matn bilan WER baholang. SRT mavjud emas.')
 }
 
-el('live').onclick=()=>task(async signal=>{
+el('live').onclick=()=>task(signal=>recognitionRun(signal,async()=>{
   const finish=el('finishLive'),draft=el('dictation')
   const update=text=>draft.textContent=text
   update('')
@@ -248,6 +271,7 @@ el('live').onclick=()=>task(async signal=>{
       if(!text.trim())throw Error('Nutq topilmadi.')
       resetTranscript()
       editor.value=text
+      setOutcome('manual')
       msg('Diktovka tayyor. Brauzer xizmati vaqt belgilarini bermaydi.')
     }else{
       const {result,seconds}=await liveLocal(signal,recognizer(signal),update,finish,msg)
@@ -255,7 +279,7 @@ el('live').onclick=()=>task(async signal=>{
     }
     update('')
   }finally{finish.hidden=true}
-},el('stopUz'),msg)
+}),el('stopUz'),msg)
 installReader()
 installGlossary()
 
@@ -289,7 +313,9 @@ el('qualityClear').onclick=()=>{el('gold').value='';clearQuality()}
 el('resetStats').onclick=()=>{rows.clear();report();clearQuality()}
 el('qualityRun').onclick=()=>{
   try{
+    if(['running','failed','cancelled'].includes(resultState()))throw Error('Joriy tahlil yakunlanmagan. Oldingi natija yangi bahoga qo‘shilmaydi.')
     const normalized=el('normalize').checked
+    if(resultState()==='completed-empty'&&!el('gold').value.trim())throw Error('Bo‘sh transkripsiya · etalon matn yo‘q; WER hisoblanmaydi (sukut alohida tekshiriladi).')
     const stats=measure(el('gold').value,original?.text??editor.value,normalized)
     const {total,edits,substitutions,deletions,insertions}=stats
     if(original){
