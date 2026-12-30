@@ -42,6 +42,10 @@ export function appendResult(out,result,start,seconds){
   }
   out.push(...cues)
 }
+function requireResult(result){
+  if(typeof result?.text!=='string'||(result.chunks!=null&&!Array.isArray(result.chunks)))throw Error('Model natijasi yaroqsiz.')
+  return result
+}
 export async function transcribeFile(blob,recognize,signal,progress){
   if(!blob.size||blob.size>250*1024*1024)throw Error('250 MB gacha fayl tanlang.')
   const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext
@@ -61,7 +65,7 @@ export async function transcribeFile(blob,recognize,signal,progress){
     catch(e){if(e.message.startsWith('Ovoz eshitilmadi'))continue;throw e}
     const info=intervals.length>1?(i+1)+' / '+intervals.length+' · ':''
     const res=await recognize(arr,msg=>progress(info+msg))
-    appendResult(chunks,res,start/16000,(end-start)/16000)
+    appendResult(chunks,requireResult(res),start/16000,(end-start)/16000)
   }
   return {result:{chunks,text:chunks.map(c=>c.text).join(' ')},seconds:decoded.duration}
 }
@@ -116,7 +120,7 @@ export async function liveLocal(signal,recognize,update,finish,progress){
         signal.throwIfAborted()
         if(failure)return
         const result=await recognize(data,v=>progress('Jonli · '+Math.round(start)+' s · '+v))
-        appendResult(chunks,result,start,duration)
+        appendResult(chunks,requireResult(result),start,duration)
         update(chunks.map(c=>c.text).join(' '))
       }).catch(err=>{failure=err;stop()}).finally(()=>queued--)
     }
