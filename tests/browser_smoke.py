@@ -95,6 +95,61 @@ def exercise_docx(page):
         print("DOCX Word run regression", name, "OK", flush=True)
 
 
+def exercise_cyrillic_currency_preview(page):
+    """Native browser preview only: no TTS inference or new audio/model assets."""
+    fixes = [
+        ("Нархи 12,345,678 сўм.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Нархи 12.345.678 сўм.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Нархи 12,345,678 доллар.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz dollar."),
+        ("Нархи 12.345.678 евро.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz yevro."),
+        ("НАРХИ 12,345,678 СЎМ.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Нархи 12,345,678 Сўм.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Нархи −12,345,678 сўм.", "narxi minus oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+    ]
+    controls = [
+        ("Narxi 12,345,678 so‘m.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Narxi 12.345.678 so‘m.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Нархи 4.5 сўм.", "narxi toʻrt butun oʻndan besh soʻm."),
+        ("Нархи 12,345 сўм.", "narxi oʻn ikki butun mingdan uch yuz qirq besh soʻm."),
+        ("Нархи 12,345.678 сўм.", "narxi oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm."),
+        ("Нархи 12.123.45.67 сўм.", "narxi oʻn ikki.yuz yigirma uch.qirq besh.oltmish yetti soʻm."),
+        ("Нархи 192.168.123.100 сўм.", "narxi yuz toʻqson ikki.yuz oltmish sakkiz.yuz yigirma uch.yuz soʻm."),
+        ("Нархи 123.456.789.123 сўм.", "narxi yuz yigirma uch.toʻrt yuz ellik olti.yetti yuz sakson toʻqqiz.yuz yigirma uch soʻm."),
+        ("Нархи 12,345,678 сўмлик.", "narxi oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻmlik."),
+        ("Нархи 12 345 678 сўм.", "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz soʻm."),
+        ("Soat 14:05 da.", "soat oʻn toʻrt, nol beshda."),
+        ("ID12,345,678 сўм.", "id12,uch yuz qirq besh butun mingdan olti yuz yetmish sakkiz soʻm."),
+        ("Narxi 12,345,678 SO‘M.", "narxi oʻn ikki butun mingdan uch yuz qirq besh,olti yuz yetmish sakkiz soʻm."),
+    ]
+    initial_text = page.input_value("#text")
+    initial_style = page.input_value("#delivery")
+    initial_dictionary = page.input_value("#pronounce")
+    try:
+        page.fill("#pronounce", "")
+        for style in ("natural", "calm", "story", "news"):
+            page.select_option("#delivery", style)
+            for source, expected in fixes:
+                page.fill("#text", source)
+                page.click("#sayPreview")
+                actual = page.inner_text("#spokenPreview")
+                assert actual == expected, (style, source, actual, expected)
+        page.select_option("#delivery", "natural")
+        for source, expected in controls:
+            page.fill("#text", source)
+            page.click("#sayPreview")
+            actual = page.inner_text("#spokenPreview")
+            assert actual == expected, (source, actual, expected)
+        page.fill("#pronounce", "сўм=валюта")
+        page.fill("#text", "Нархи 12,345,678 сўм.")
+        page.click("#sayPreview")
+        assert page.inner_text("#spokenPreview") == "narxi oʻn ikki million uch yuz qirq besh ming olti yuz yetmish sakkiz valyuta."
+    finally:
+        page.fill("#pronounce", initial_dictionary)
+        page.select_option("#delivery", initial_style)
+        page.fill("#text", initial_text)
+    print("Cyrillic currency preview: 28 style cases, 13 legacy controls, dictionary OK", flush=True)
+
+
 def exercise(page, base):
     page.on("pageerror", lambda e: print("page error", str(e)[:200], flush=True))
     page.on("requestfailed", lambda req: print("request failed", req.url.split("?")[0][:150], flush=True))
@@ -112,6 +167,7 @@ def exercise(page, base):
     page.click("#qualityRun")
     assert "WER 0.00%" in page.inner_text("#qualityScore")
     assert "Raqamlar yozuvi farq qiladi" in page.inner_text("#qualityScore")
+    exercise_cyrillic_currency_preview(page)
     page.click("#go")
     page.click("#stopVoice")
     page.wait_for_function("() => !document.getElementById('go').disabled")
