@@ -27,7 +27,7 @@ Other recognition options include [Whisper Small Uzbek INT8](https://huggingface
 
 ## Speech studio
 
-Choose a text PDF, DOCX, TXT, Markdown or SRT file to read aloud. Check the text before generating speech. The local dictation mode transcribes short segments. Check uncertain names and suggested spelling changes against the original. Review suggestions never change the original accuracy score.
+Choose a text PDF, DOCX, TXT, Markdown or SRT file to read aloud. Check the text before generating speech. The local dictation mode transcribes short segments. Check uncertain names and suggested spelling changes against the original. Review suggestions never change the original accuracy score. The WER report counts scored recognition trials, not distinct recordings. Recognizing and scoring the same audio again adds another trial; re-scoring the same result replaces its previous score. The legacy CSV column `clips` means scored recognition trials. WER is total edits divided by total reference words across the scored trials in each group.
 
 Synthetic voice conversion uses [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) with [ONNX weights](https://huggingface.co/Miyauel/openvoice-v2-onnx). Use your own voice or a sample you have permission to use. Record 3–12 seconds of clean speech. Label the result as synthetic. The converted voice may differ from the reference. Conversion is limited to 240 characters.
 

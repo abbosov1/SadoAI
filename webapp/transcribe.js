@@ -301,7 +301,7 @@ el('textfile').onclick=()=>{
 function report(){
   const groups=summary([...rows.values()])
   el('aggregate').textContent=groups.map(g=>
-    [g.lang,g.model,g.condition,g.normalized?'tenglashtirilgan':'asl',g.count+' ta audio',
+    [g.lang,g.model,g.condition,g.normalized?'tenglashtirilgan':'asl',g.count+' ta baholangan tanish urinishi',
       'WER '+(100*g.edits/g.total).toFixed(2)+'%'].join(' · ')).join('\n')
   el('qualityCSV').disabled=!groups.length
   el('qualityCSV').onclick=()=>save('sado-wer.csv',['lang,model,condition,normalized,clips,words,errors,substitutions,deletions,insertions,wer',

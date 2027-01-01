@@ -1,5 +1,11 @@
 # Loyiha yangiliklari
 
+## 2027-01-01 · WER hisobida baholangan tanish urinishlari
+
+Guruh hisobotidagi `ta audio` yozuvi `ta baholangan tanish urinishi` deb aniqlashtirildi. Bir audioni qayta tanib baholash yangi urinish qo‘shadi; shu natijani qayta baholash oldingi bahoni almashtiradi. Eski CSV ustuni `clips` nomi va qiymatlari moslik uchun saqlandi: bu noyob audio fayllar soni emas, baholangan tanish urinishlari soni. WER formulasi va guruhlash o‘zgarmadi.
+
+Sun’iy ikki so‘zli misol: birinchi yozuv to‘qqiz marta xatosiz, ikkinchi yozuv bir marta ikki xato bilan baholansa, 10 urinishdagi 20 so‘z va ikki xato 10% WER beradi; bu ikki noyob yozuvni bittadan baholashdagi 50% bilan bir xil emas. Avvalgi aniq manba funksiyalari bilan bu hisob takrorlandi. `node --test test_empty_wer.mjs` va `python tests/browser_smoke.py` regressiyalari bir xil yozuv, qayta baholash, ikki model, sharoit, bo‘sh natija, bekor qilingan va qo‘lda kiritilgan matn holatlarini tekshiradi. Sun’iy WAV va boshqarilgan worker javoblari hisobning tekshiruvi, yangi model aniqligi yoki sheva sinovi emas.
+
 ## 2026-12-28 · DOCX matnida so‘z chegaralarini saqlash
 
 Word hujjatlaridagi matn o‘qish vositasida bevosita matn run ichidagi tab (`w:tab`), satr uzilishi (`w:br`) va qaytish (`w:cr`) bo‘sh joyga aylantiriladi. Masalan, `Narx` + tab + `500` + satr uzilishi + `dollar` + qaytish + `Jami` avval `Narx500dollarJami` chiqarsa, yangi ajratishda `Narx 500 dollar Jami` chiqadi. Oddiy formatlash tufayli bo‘lingan `Tosh` va `kent` bir so‘zligicha qoladi; paragraf va tab-stop sozlamalari ham tekshirildi. Haqiqiy generatsiya qilingan DOCX paketlari bilan Node orqali (XML DOM mos adapteri bilan) eski ajratish 3/4, yangi ajratish 4/4 aniq mos keldi. `python tests/browser_smoke.py` ichiga to‘rtta brauzer regressiyasi qo‘shildi; bu o‘zgarish model vaznlarini yoki TTS/ASR aniqligini o‘zgartirmaydi.
