@@ -155,6 +155,171 @@ def exercise_cyrillic_currency_preview(page):
     print("Cyrillic currency preview: 28 style cases, 13 legacy controls, dictionary OK", flush=True)
 
 
+def exercise_wer_trial_counts(browser, base):
+    """Actual Chromium file decoding/reporting, controlled ASR worker replies."""
+    import io
+    import math
+    import struct
+    import wave
+
+    page = browser.new_page(accept_downloads=True, viewport={"width": 390, "height": 844})
+    # No external model, sample or runtime fetch for this controlled experiment.
+    def route(request):
+        url = request.request.url
+        if not url.startswith(base) or url.split("?")[0].endswith((".wav", ".wasm")):
+            request.abort()
+        else:
+            request.continue_()
+
+    page.route("**/*", route)
+    page.add_init_script("""window.__werCalls=[];window.__werMode='perfect';
+      window.Worker=class{
+        constructor(url){
+          if(!url.pathname.endsWith('/ovoz-asr.mjs'))throw Error('Unexpected fixture worker')
+          this.path=url.pathname+url.search;this.stopped=false
+        }
+        postMessage(data){
+          if(this.stopped||!(data.arr instanceof Float32Array)||data.arr.length!==16000)throw Error('Unexpected fixture PCM')
+          const pcm=Array.from(data.arr.slice(0,128),x=>Math.round(x*10000)).join(',')
+          window.__werCalls.push({worker:this.path,pcm})
+          const mode=window.__werMode
+          if(mode==='hold')return
+          const text=mode==='empty'?'':mode==='wrong'?'uch tort':'ikki soz'
+          const result={text,chunks:text?[{text,timestamp:[0,1]}]:[]}
+          queueMicrotask(()=>this.onmessage?.({data:mode==='error'?{error:'synthetic ASR failure'}:{result}}))
+        }
+        terminate(){this.stopped=true}
+      }""")
+    try:
+        page.goto(base, wait_until="networkidle", timeout=45000)
+        loc = page.locator
+        loc("#audioLang").select_option("uz")
+        loc("#uzModel").select_option("ovoz")
+        loc("#denoise").uncheck()
+        loc("#quality summary").click()
+        loc("#condition").select_option("clean")
+        loc("#normalize").check()
+        assert "noyob audiolar soni emas" in loc("#quality small").inner_text()
+        assert "avvalgi bahoni almashtiradi" in loc("#quality small").inner_text()
+
+        def select(name, frequency):
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as f:
+                f.setnchannels(1)
+                f.setsampwidth(2)
+                f.setframerate(16000)
+                f.writeframes(struct.pack("<16000h", *(int(6000*math.sin(2*math.pi*frequency*i/16000)) for i in range(16000))))
+            loc("#clip").set_input_files({"name": name+".wav", "mimeType": "audio/wav", "buffer": buf.getvalue()})
+
+        def calls():
+            return page.evaluate("()=>window.__werCalls")
+
+        def wait_idle():
+            page.wait_for_function("()=>!document.getElementById('transcribe').disabled && document.getElementById('stopUz').hidden", timeout=30000)
+
+        def run(mode):
+            count = len(calls())
+            page.evaluate("(v)=>window.__werMode=v", mode)
+            loc("#transcribe").click()
+            wait_idle()
+            assert len(calls()) == count+1
+
+        def score(reference="ikki soz"):
+            loc("#gold").fill(reference)
+            loc("#qualityRun").click()
+            return loc("#qualityScore").inner_text()
+
+        def export():
+            with page.expect_download() as dl:
+                loc("#qualityCSV").click()
+            return dl.value.path().read_bytes()
+
+        def state():
+            return loc("#recognizedBy").get_attribute("data-outcome")
+
+        header = b"lang,model,condition,normalized,clips,words,errors,substitutions,deletions,insertions,wer"
+        perfect = b"uz,ovoz-220m,clean,true,9,18,0,0,0,0,0.000000"
+        combined = b"uz,ovoz-220m,clean,true,10,20,2,2,0,0,0.100000"
+        # Nine runs without reselecting the first file; a different second
+        # file has two substitutions. The legacy CSV must remain identical.
+        select("a", 350)
+        for n in range(1, 10):
+            run("perfect")
+            assert state() == "completed" and "WER 0.00%" in score()
+            assert f"{n} ta baholangan tanish urinishi" in loc("#aggregate").inner_text()
+        assert export() == b"\r\n".join([header, perfect])
+        select("b", 470)
+        run("wrong")
+        assert "WER 100.00%" in score()
+        assert "10 ta baholangan tanish urinishi · WER 10.00%" in loc("#aggregate").inner_text()
+        expected = b"\r\n".join([header, combined])
+        assert export() == expected
+        # Re-score changes the same ID, including group changes, never its count.
+        assert "WER 0.00%" in score("uch tort")
+        assert export() == b"\r\n".join([header, b"uz,ovoz-220m,clean,true,10,20,0,0,0,0,0.000000"])
+        assert "WER 100.00%" in score() and export() == expected
+        loc("#condition").select_option("noise")
+        score()
+        noisy = b"uz,ovoz-220m,noise,true,1,2,2,2,0,0,1.000000"
+        assert export() == b"\r\n".join([header, perfect, noisy])
+        loc("#normalize").uncheck()
+        score()
+        assert export() == b"\r\n".join([header, perfect, noisy.replace(b"true", b"false")])
+        loc("#normalize").check()
+        loc("#condition").select_option("clean")
+        score()
+        assert export() == expected and len(calls()) == 10
+        # Same recording, a different model/settings remain a separate group.
+        loc("#uzModel").select_option("large")
+        loc("#condition").select_option("noise")
+        run("perfect")
+        score()
+        large = b"uz,giga-600m,noise,true,1,2,0,0,0,0,0.000000"
+        assert export() == b"\r\n".join([header, combined, large])
+        assert "giga-600m · noise · tenglashtirilgan · 1 ta baholangan tanish urinishi" in loc("#aggregate").inner_text()
+        pair = export()
+        # No new score for failed or cancelled runs, stale SRT disabled.
+        run("error")
+        assert state() == "failed" and "yakunlanmagan" in score()
+        assert loc("#subtitles").is_hidden() and export() == pair
+        count = len(calls())
+        page.evaluate("()=>window.__werMode='hold'")
+        loc("#transcribe").click()
+        page.wait_for_function("n=>window.__werCalls.length===n+1 && !document.getElementById('stopUz').hidden", arg=count, timeout=30000)
+        assert state() == "running"
+        loc("#stopUz").click()
+        wait_idle()
+        assert state() == "cancelled" and "yakunlanmagan" in score() and export() == pair
+        # Completed-empty is a scored trial only with a nonblank reference.
+        run("empty")
+        assert state() == "completed-empty" and loc("#subtitles").is_hidden()
+        assert "WER hisoblanmaydi" in score("") and export() == pair
+        assert "WER 100.00%" in score()
+        large_blank = b"uz,giga-600m,noise,true,2,4,2,0,2,0,0.500000"
+        assert export() == b"\r\n".join([header, combined, large_blank])
+        loc("#script").fill("ikki soz")
+        assert "WER 100.00%" in score() and export() == b"\r\n".join([header, combined, large_blank])
+        # File selection clears original result; manual text must not add a trial.
+        select("manual", 620)
+        loc("#script").fill("4.5")
+        result = score("−4.5%")
+        assert "WER 0.00%" in result and "Raqamlar yozuvi farq qiladi" in result
+        assert export() == b"\r\n".join([header, combined, large_blank])
+        loc("#resetStats").click()
+        assert loc("#qualityCSV").is_disabled() and not loc("#aggregate").inner_text()
+        assert "WER 0.00%" in score("4.5") and loc("#qualityCSV").is_disabled()
+        actual = calls()
+        assert len(actual) == 14
+        assert all(c["pcm"] == actual[0]["pcm"] for c in actual[:9])
+        assert actual[9]["pcm"] != actual[0]["pcm"]
+        assert all(c["pcm"] == actual[9]["pcm"] for c in actual[9:])
+        assert all(c["worker"] == "/ovoz-asr.mjs" for c in actual[:10])
+        assert all(c["worker"] == "/ovoz-asr.mjs?size=600" for c in actual[10:])
+        print("WER trials: two input recordings, 9+1 scored trials, 20 words/2 substitutions, 10% WER; exact CSV, re-score/group migration, separate model, failed/cancelled/empty/manual/reset OK; 14 controlled replies/requests, actual Chromium WAV decoding, no model inference", flush=True)
+    finally:
+        page.close()
+
+
 def exercise(page, base):
     page.on("pageerror", lambda e: print("page error", str(e)[:200], flush=True))
     page.on("requestfailed", lambda req: print("request failed", req.url.split("?")[0][:150], flush=True))
@@ -280,7 +445,7 @@ def exercise(page, base):
                     page.fill("#script", "Edited words")
                     page.click("#qualityRun")
                     assert "WER 0.00%" in page.inner_text("#qualityScore")
-                    assert "1 ta audio" in page.inner_text("#aggregate")
+                    assert "1 ta baholangan tanish urinishi" in page.inner_text("#aggregate")
                     with page.expect_download() as download:
                         page.click("#subtitles")
                     subtitle = download.value.path().read_text()
@@ -325,8 +490,9 @@ if __name__ == "__main__":
         try:
             browser = playwright.chromium.launch(channel="chrome", headless=True,
                 args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
-            exercise(browser.new_page(viewport={"width":390,"height":844}),
-                     f"http://127.0.0.1:{server.server_port}/")
+            base = f"http://127.0.0.1:{server.server_port}/"
+            exercise_wer_trial_counts(browser, base)
+            exercise(browser.new_page(viewport={"width":390,"height":844}), base)
             browser.close()
         finally:
             server.shutdown()

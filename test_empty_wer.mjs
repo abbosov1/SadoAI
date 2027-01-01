@@ -55,6 +55,9 @@ test('Actual ASR file handler, window pipeline, worker orchestration and WER acc
   assert.match(score(),/WER 0.00%/)
   assert.match(csv(),/quiet,true,1,5,0,0,0,0,0.000000/)
   const firstCSV=csv()
+  assert.match(el('aggregate').textContent,/1 ta baholangan tanish urinishi/)
+  assert.match(score(),/WER 0.00%/)
+  assert.equal(csv(),firstCSV) // Same result: the previous score is replaced.
   await run({error:'technical failure after speech'})
   assert.equal(state(),'failed')
   assert.match(el('recognizedBy').textContent,/oldingi natija/)
@@ -88,6 +91,7 @@ test('Actual ASR file handler, window pipeline, worker orchestration and WER acc
   el('script').value=text;el('script').oninput()
   assert.match(score(),/WER 100.00%/)
   const paired=csv()
+  assert.match(el('aggregate').textContent,/2 ta baholangan tanish urinishi/)
   assert.match(paired,/quiet,true,2,10,5,0,5,0,0.500000/)
   // Failure and cancellation do not add previous prediction to model totals.
   await run({error:'synthetic model failure'})
