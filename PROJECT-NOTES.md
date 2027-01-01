@@ -1,5 +1,20 @@
 # Loyiha yangiliklari
 
+## 2027-01-01 · Ikki CTC modelining juft yozuvlardagi farqi
+
+[2026-12-27 sinovining arxiv jurnali](https://github.com/abbosov1/SadoAI/actions/runs/52066316925): [Ovoz STT ishi](https://github.com/abbosov1/SadoAI/actions/runs/52066316925/job/160990616395) va [GigaAM ishi](https://github.com/abbosov1/SadoAI/actions/runs/52066316925/job/160990616682). Ikkalasi ham o‘sha `058e8f4157b8289ce09c504aa186a88575b8bec3` commitidan ishlagan. [Arxivdagi benchmark kodi](https://github.com/abbosov1/SadoAI/blob/058e8f4157b8289ce09c504aa186a88575b8bec3/tests/uz_benchmark.py) bir xil o‘zgarmas dataset reviziyalaridan (podcast `a397215c80771174cdc63ef83dce79bf8d6c06fd`, FLEURS `70bb2e84b976b7e960aa89f1c648e09c59f894dd`) fayl tartibida dastlabki oltita 2–25 soniyali yaroqli namunani tanlaydi. Jurnallardagi tartib va har bir reference so‘z soni ikki ishda mos; audio identifikatorlari yoki hashlar loglanmagani uchun har bir fayl baytlarini mustaqil tasdiqlab bo‘lmaydi.
+
+| Neytral sozlama | Reference so‘zlari (6 yozuv tartibida) | Ovoz STT 220M xatolari | GigaAM 600M xatolari | GigaAM: kam / ko‘p / teng xatoli yozuvlar |
+| --- | --- | --- | --- | --- |
+| Toshkent podkasti | 27, 35, 30, 35, 35, 51 | 10, 4, 11, 9, 1, 13 | 10, 5, 10, 4, 4, 14 | 2 / 3 / 1 |
+| FLEURS | 16, 8, 19, 20, 28, 19 | 0, 0, 0, 9, 6, 0 | 0, 0, 0, 7, 6, 0 | 1 / 0 / 5 |
+
+Avvalgi jami WER saqlanadi: podkast 48/213 = 22,54% va 47/213 = 22,07%; FLEURS 15/110 = 13,64% va 13/110 = 11,82%. Kattaroq model podkastda jami bir xatoga yaxshiroq bo‘lsa-da, oltita yozuvdan uchtasida xatolari ko‘paygan. Faqat arxiv natijasiga keyin qilingan sezgirlik hisobi: to‘rtinchi yozuv (logdagi nol asosli 3-indeks, 35 so‘z) olib tashlansa, Ovoz STT 39/178, GigaAM 43/178 xato beradi. Bu yangi sinov yoki namuna tanlash uchun tavsiya emas; kichik tanlama tartibining bitta yozuvga bog‘liqligini ko‘rsatadi. Bir xil tahrir soni matnlar bir xil degani emas.
+
+Shu ikki alohida CI ishida benchmark `elapsed` yig‘indisi, avval demo ishlanganidan keyin, neytral podkast uchun Ovoz STT 20 804 ms va GigaAM 50 915 ms (taxminan 2,45 baravar), FLEURS uchun 14 712 ms va 36 854 ms (taxminan 2,51 baravar) bo‘lgan. Bu `transcribeFile` chaqiruvining o‘lchovi; ishlarning qurilmalari tengligi, har bir audio davomiyligi hamda cold/warm yuklanish ulushi logda nazorat qilinmagan. Shu sabab RTF, GPU tezligi yoki foydalanuvchi qurilmasidagi ustunlik deb talqin qilinmaydi.
+
+Yangi model yoki standart model tanlovi o‘zgartirilmagan. Podkast referencelari avtomatik; tanlanma model va sozlama ishlab chiqishda ishlatilgan, mustaqil so‘zlovchilar to‘plami yoki barcha shevalar sinovi emas. Keyingi alohida sinovdan oldin ruxsatli, yangi so‘zlovchi va yozuvlar ro‘yxati, audio hashlarini xususiy manifestda saqlash, mustaqil inson referencelari, bir xil normalizatsiya, bir xil qurilma va cold/warm vaqt protokoli belgilansin. Har bir yozuv va har bir model uchun bir xil sharoitda bir marta tanish: WER bilan birga xato kamaygan/ko‘paygan yozuvlar soni, davomiylik va vaqtni alohida hisoblash kerak. Bu faqat avvalgi jurnallarni tekshirish va qayta hisoblash; yangi audio yuklanmadi, inferensiya, og‘irlik, kod yoki demo o‘zgarmadi. Mahalliy HTML nashri kutilmoqda.
+
 ## 2027-01-01 · WER hisobida baholangan tanish urinishlari
 
 Guruh hisobotidagi `ta audio` yozuvi `ta baholangan tanish urinishi` deb aniqlashtirildi. Bir audioni qayta tanib baholash yangi urinish qo‘shadi; shu natijani qayta baholash oldingi bahoni almashtiradi. Eski CSV ustuni `clips` nomi va qiymatlari moslik uchun saqlandi: bu noyob audio fayllar soni emas, baholangan tanish urinishlari soni. WER formulasi va guruhlash o‘zgarmadi.
