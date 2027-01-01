@@ -1,5 +1,22 @@
 # Loyiha yangiliklari
 
+## 2027-01-01 · Xorazm lug‘ati bilan ixtiyoriy matn tahriri sinovi
+
+Kurbanova, Lola; Sharipov, Maksud; Kuriyozov, Elmurod (2026), [A Morphologically Annotated Lexical Dataset of Khorezm Dialect–Standard Uzbek Word Correspondences](https://data.mendeley.com/datasets/6vyt9krx4k/3), Mendeley Data, V3, 8-iyul 2026, DOI `10.17632/6vyt9krx4k.3`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rasmiy CSV (`Lexical Dataset of Khorezm Dialect-POS.csv`, 107 936 bayt, SHA-256 `31b736b2e1c34afecd4b82e9064667f23dd6fffa23d72ef0d59363f8e90f1fcc`) bir marta yuklandi: 11 ustun, 1 445 ta qator va takrorlanmagan ID. Bu audio emas; `Khorezm-inf` va `Uzbek-inf` ustunlaridagi shakllardan kichik diagnostika tanlandi, to‘liq jadval yoki o‘zgartirilgan dataset repoga qo‘shilmadi.
+
+[Manba](https://github.com/abbosov1/SadoAI/blob/6774415b8eba44e873a95227b4cfc54e1c6a2741/webapp/words.mjs): `suggestions()` va `installGlossary()` funksiyalari Node.js’da o‘sha Git blob (`5c357ef768f773fa5208786a85c9d0a8a2e9ac44`, mustaqil qayta hisoblangan) bilan ishlatildi. O‘zbek tili va Xorazm hududi tanlandi, shaxsiy lug‘at va ismlar qatori bo‘sh. Natijani ko‘rishdan oldin qatorlar belgilandi: fonetik/fe’l 291, 292, 304, 293; kelishik/ko‘plik 2, 6, 9, 303; egalik 8, 11, 13, 266. Qatorlar bir-biriga bog‘liq grammatik belgilarni ham o‘z ichiga oladi; 304 va 293 bir ildizga aloqador, 291 va 292 mavjud qoidalarga yaqin. Shu sababdan bu tanlama mustaqil, ko‘r usuldagi benchmark emas.
+
+| Tanlangan guruh | Lug‘atdagi shaklga mos taklif | Taklif yo‘q | O‘zgargan, mos kelmagan taklif |
+| --- | ---: | ---: | ---: |
+| Fonetik/fe’l | 2/4 | 2 | 0 |
+| Kelishik/ko‘plik | 0/4 | 4 | 0 |
+| Egalik | 0/4 | 4 | 0 |
+| Jami | 2/12 | 10 | 0 |
+
+Moslik apostrofning turli yozuvlarini tenglashtirib hisoblandi; shakl to‘liq lug‘atdagi muqobilga mos bo‘lsa mos taklif deb olindi. Masalan, 291 va 292 qatorlarda `Galding` va `Goʻrdim` uchun mos taklif chiqdi. Taklif bermaslik xato tahrir emas. Adabiy shakllardan olingan 6 nazorat (291, 292, 304, 303, 8, 11) o‘zgarmadi. 18/18 holatda sun’iy DOM elementlari bilan haqiqiy ko‘rib chiqish tugmasi funksiyasi tahrirlanadigan matnni qabul qilishdan oldin o‘zgartirmadi; taklif ko‘rinishi va qabul tugmasi holati kutilgandek bo‘ldi, hudud o‘chirilganda ham matn aynan saqlandi. To‘liq brauzer, asl audio yoki WER eksporti ushbu sinovda ishlatilmadi.
+
+Bu faqat alohida so‘z shakllari, gap ichidagi ma’no yoki morfologiya mustaqil ona tilida so‘zlovchi mutaxassis tomonidan tasdiqlanmagan. Ikki taklifning mosligi yangi ASR aniqligi yoki sheva WER ko‘rsatkichi emas. Keyingi sinov uchun Xorazm shevasini biluvchi inson tekshirgan kontekstli gaplar, to‘g‘ri shakl va tahrir qilinmasligi kerak bo‘lgan holatlar oldindan belgilansin. Asl transkripsiya so‘zlovchining aynan aytgan so‘zlari sifatida saqlansin; adabiy muqobillar faqat alohida ixtiyoriy taklif bo‘lsin. Shu kichik tanlama asosida yangi qoidalar avtomatik qo‘shilmadi; model, vazn, dastur va demo o‘zgarmadi. Mahalliy HTML nashri kutilmoqda.
+
 ## 2027-01-01 · Ikki CTC modelining juft yozuvlardagi farqi
 
 [2026-12-27 sinovining arxiv jurnali](https://github.com/abbosov1/SadoAI/actions/runs/52066316925): [Ovoz STT ishi](https://github.com/abbosov1/SadoAI/actions/runs/52066316925/job/160990616395) va [GigaAM ishi](https://github.com/abbosov1/SadoAI/actions/runs/52066316925/job/160990616682). Ikkalasi ham o‘sha `058e8f4157b8289ce09c504aa186a88575b8bec3` commitidan ishlagan. [Arxivdagi benchmark kodi](https://github.com/abbosov1/SadoAI/blob/058e8f4157b8289ce09c504aa186a88575b8bec3/tests/uz_benchmark.py) bir xil o‘zgarmas dataset reviziyalaridan (podcast `a397215c80771174cdc63ef83dce79bf8d6c06fd`, FLEURS `70bb2e84b976b7e960aa89f1c648e09c59f894dd`) fayl tartibida dastlabki oltita 2–25 soniyali yaroqli namunani tanlaydi. Jurnallardagi tartib va har bir reference so‘z soni ikki ishda mos; audio identifikatorlari yoki hashlar loglanmagani uchun har bir fayl baytlarini mustaqil tasdiqlab bo‘lmaydi.
