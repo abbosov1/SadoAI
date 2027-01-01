@@ -13,8 +13,9 @@ export function spokenUz(raw,dictionary=''){
   }
   let text=raw.normalize('NFC').replace(/[\u202f\u00a0]/gu,' ')
     // Currency suffix disambiguates repeated three-digit groups before decimal expansion.
+    // Recognize the same currency suffixes in Uzbek Latin and Cyrillic.
     // Leave single/mixed separators, identifiers, and IPv4-like dot tokens unchanged.
-    .replace(/(^|[\s(])([-−]?)([1-9]\d{0,2}([,.])\d{3}(?:\4\d{3}){1,2})(?= +(?:UZS|USD|EUR|so[’‘ʻʼ'\x60]m|dollar|yevro)(?=$|[\s,;:!?)]|\.(?=\s|$)))/gu,
+    .replace(/(^|[\s(])([-−]?)([1-9]\d{0,2}([,.])\d{3}(?:\4\d{3}){1,2})(?= +(?:UZS|USD|EUR|so[’‘ʻʼ'\x60]m|dollar|yevro|[сС][ўЎ][мМ]|[дД][оО][лЛ][лЛ][аА][рР]|[еЕ][вВ][рР][оО])(?=$|[\s,;:!?)]|\.(?=\s|$)))/gu,
       (raw,lead,sign,amount,sep)=>{
         const groups=amount.split(sep),joined=groups.join('')
         if(joined.length>=12||sep==='.'&&groups.length===4&&groups.every(x=>+x<=255))return raw
