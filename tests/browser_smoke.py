@@ -124,6 +124,9 @@ def exercise_cyrillic_currency_preview(page):
     initial_text = page.input_value("#text")
     initial_style = page.input_value("#delivery")
     initial_dictionary = page.input_value("#pronounce")
+    was_open = page.locator("#sayAs").evaluate("node => node.open")
+    if not was_open:
+        page.click("#sayAs summary")
     try:
         page.fill("#pronounce", "")
         for style in ("natural", "calm", "story", "news"):
@@ -147,6 +150,8 @@ def exercise_cyrillic_currency_preview(page):
         page.fill("#pronounce", initial_dictionary)
         page.select_option("#delivery", initial_style)
         page.fill("#text", initial_text)
+        if not was_open:
+            page.click("#sayAs summary")
     print("Cyrillic currency preview: 28 style cases, 13 legacy controls, dictionary OK", flush=True)
 
 
