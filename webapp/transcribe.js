@@ -2,7 +2,7 @@ import {localMode,localRequest,installNative} from './native.mjs'
 import {suppressNoise} from './denoise.mjs'
 import {save} from './tools.js'
 import {measure,summary,writtenNumberReview} from './quality.mjs'
-import {transcribeFile,dictate,liveLocal} from './stream.mjs'
+import {transcribeFile,dictate,liveLocal,captureReceipt,captureLabel} from './stream.mjs'
 import {installReader} from './documents.mjs'
 import {installGlossary,spokenTerms,learnContext} from './words.mjs'
 import {subtitles} from './audio.mjs'
@@ -12,6 +12,7 @@ const el=id=>document.getElementById(id),msg=v=>el('progress').textContent=v
 const editor=el('script'),language=el('audioLang')
 const codes={uz:'uzn_Latn',en:'eng_Latn',ru:'rus_Cyrl'}
 let file=null, recorder, src, recording=false, original=null, sampleId=0
+let selectedCapture=captureReceipt('builtin')
 const rows=new Map()
 const resultState=()=>el('recognizedBy').dataset.outcome
 function setOutcome(outcome,label=''){
@@ -22,6 +23,7 @@ function setOutcome(outcome,label=''){
 async function recognitionRun(signal,run){
   setOutcome('running',original?'Oldingi natija · '+original.model+' · yangi tahlil davom etmoqda':'Tahlil davom etmoqda')
   el('qualityScore').textContent=''
+  el('captureReceipt').textContent=''
   // The editor preserves the earlier draft, but subtitles are no longer current.
   el('editSrt').hidden=el('subtitles').hidden=el('useEdits').hidden=true
   el('editedSrt').onclick=el('useCues').onclick=el('subtitles').onclick=null
@@ -41,7 +43,7 @@ function resetTranscript(){
   el('adoptWords').hidden=true;el('previewWords').textContent=''
   original=null
   el('secondModel').hidden=el('comparePrev').hidden=el('useEdits').hidden=true
-  el('previousModel').textContent=el('previousText').textContent=''
+  el('previousModel').textContent=el('previousText').textContent=el('previousCaptureReceipt').textContent=el('captureReceipt').textContent=''
   setOutcome('idle')
   editor.value=''
   resetTranslation()
@@ -82,7 +84,7 @@ function offerCues(srt){
   el('editedSrt').onclick=()=>read(true)
   el('useCues').onclick=()=>read(false)
 }
-function select(f){
+function select(f,capture=captureReceipt(f?'upload':'builtin')){
   if(f && (!f.size||f.size>250*1024*1024)){
     el('clip').value=''
     msg('250 MB gacha bo‘lgan audio tanlang. Oldingi tanlov saqlandi.')
@@ -92,6 +94,7 @@ function select(f){
   player.pause()
   if(src)URL.revokeObjectURL(src)
   file=f
+  selectedCapture=capture
   src=f?URL.createObjectURL(f):null
   player.src=src||language.value+'.wav'
   player.hidden=false
@@ -143,6 +146,7 @@ el('mic').onclick=async()=>{
     inputs.forEach(id=>el(id).disabled=true)
     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
     if(document.hidden){cleanup();return}
+    const capture=captureReceipt('recorded',stream)
     const rec=recorder=new MediaRecorder(stream),chunks=[]
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
     rec.onerror=()=>{failed=true;cleanup();msg('Yozish to‘xtadi. Audio fayl tanlang.')}
@@ -150,7 +154,7 @@ el('mic').onclick=async()=>{
       if(failed)return
       cleanup()
       el('clip').value=''
-      select(new Blob(chunks,{type:rec.mimeType}))
+      select(new Blob(chunks,{type:rec.mimeType}),capture)
     }
     rec.start();mic.disabled=false;mic.textContent='To‘xtatish'
     timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},30000)
@@ -193,9 +197,10 @@ el('transcribe').onclick=()=>task(signal=>recognitionRun(signal,async()=>{
     data=await response.blob()
   }
   msg('Audio ochilmoqda…')
+  const capture=selectedCapture,filter=el('denoise').checked
   const {result,seconds}=await transcribeFile(data,recognizer(signal),signal,msg)
   signal.throwIfAborted()
-  accept(result,seconds,true)
+  accept(result,seconds,true,capture,filter)
 }),el('stopUz'),msg)
 
 function recognizer(signal){
@@ -219,7 +224,7 @@ function recognizer(signal){
   return (arr,show)=>modelJob(uz?'uz-asr':base?'base':'tiny',uz?'./uz-asr.js':'./language.mjs',
     {arr,lang,base,denoise,context},signal,show,[arr.buffer])
 }
-function accept(result,seconds,fromFile=false){
+function accept(result,seconds,fromFile=false,capture=captureReceipt('live'),filter=el('denoise').checked){
   const lang=language.value,uz=lang==='uz',base=!uz&&el('asrSize').value==='base'
   const denoise=el('denoise').checked
   if(typeof result?.text!=='string'||!Array.isArray(result.chunks))throw Error('Model natijasi yaroqsiz.')
@@ -233,13 +238,15 @@ function accept(result,seconds,fromFile=false){
     el('comparePrev').hidden=false
     el('comparePrev').open=true
     el('previousModel').textContent=previous.model
+    el('previousCaptureReceipt').textContent=captureLabel(previous.capture,previous.filter)
     el('previousText').textContent=(previous.text||'(Nutq topilmadi)')+(draft!==previous.text&&draft.trim()?'\n\nTahriringiz · '+draft:'')
   }
   const ovoz=uz&&el('uzModel').value!=='whisper'
   const dialect=el('region').value
   const native=uz&&el('uzModel').value==='native'
   const source=native?(dialect==='khorezm'?'turbo-khorezm':'turbo-uz'):ovoz?(el('uzModel').value==='large'?'giga-600m':'ovoz-220m')+(dialect?'-'+dialect:'')+(el('terms').value.trim()?'-terms':''):uz?'uz-small':base?'base':'tiny'
-  original={text,lang,fromFile,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
+  original={text,lang,fromFile,capture,filter,id:++sampleId,model:source+(denoise?'-filter':'')+(uz&&el('context').value.trim()?'-context':'')}
+  el('captureReceipt').textContent=captureLabel(capture,filter)
   if(srt)offerCues(srt)
   editor.value=text
   original.alternate=el('uzModel').value==='ovoz'?'large':'ovoz'
@@ -272,10 +279,13 @@ el('live').onclick=()=>task(signal=>recognitionRun(signal,async()=>{
       resetTranscript()
       editor.value=text
       setOutcome('manual')
+      el('captureReceipt').textContent=captureLabel(captureReceipt('service'),null)
       msg('Diktovka tayyor. Brauzer xizmati vaqt belgilarini bermaydi.')
     }else{
-      const {result,seconds}=await liveLocal(signal,recognizer(signal),update,finish,msg)
-      accept(result,seconds)
+      const filter=el('denoise').checked
+      const {result,seconds,capture}=await liveLocal(signal,recognizer(signal),update,finish,msg)
+      signal.throwIfAborted()
+      accept(result,seconds,false,capture,filter)
     }
     update('')
   }finally{finish.hidden=true}
