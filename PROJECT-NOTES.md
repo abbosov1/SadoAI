@@ -1,5 +1,9 @@
 # Loyiha yangiliklari
 
+## 2027-01-02 · Audio manbasi va mikrofon ishlovi
+
+Asl natija va oldingi solishtirma natija uchun alohida manba/ishlov yozuvi qo‘shildi. Yuklangan audio, ichki namuna, mikrofon yozuvi, mahalliy jonli mikrofon va brauzer diktovkasi farqlanadi. Mikrofon yo‘llarida faqat brauzer yo‘lga bildirilgan `noiseSuppression` va `echoCancellation` qiymatlari olinadi (yoqilgan/o‘chirilgan/noma’lum); boshqa sozlama yoki qurilma identifikatori saqlanmaydi. Ilova filtri holati tanish boshlanishida qayd qilinadi. Brauzer bildirgan holat qurilma/OS ishlovini tasdiqlamaydi; faylning boshlang‘ich ishlovi noma’lum. Filtrni o‘chirish xom mikrofon signali degani emas. WER CSV, modellar, tanish, subtitrlar va mikrofon so‘rov sozlamalari o‘zgarmadi. Sun’iy yo‘llar bilan nazorat sinovlari bor; fizik mikrofon, model aniqligi va shovqin kamaytirish samarasi ushbu o‘zgarish bilan o‘lchanmagan.
+
 ## 2027-01-01 · Xorazm lug‘ati bilan ixtiyoriy matn tahriri sinovi
 
 Kurbanova, Lola; Sharipov, Maksud; Kuriyozov, Elmurod (2026), [A Morphologically Annotated Lexical Dataset of Khorezm Dialect–Standard Uzbek Word Correspondences](https://data.mendeley.com/datasets/6vyt9krx4k/3), Mendeley Data, V3, 8-iyul 2026, DOI `10.17632/6vyt9krx4k.3`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rasmiy CSV (`Lexical Dataset of Khorezm Dialect-POS.csv`, 107 936 bayt, SHA-256 `31b736b2e1c34afecd4b82e9064667f23dd6fffa23d72ef0d59363f8e90f1fcc`) bir marta yuklandi: 11 ustun, 1 445 ta qator va takrorlanmagan ID. Bu audio emas; `Khorezm-inf` va `Uzbek-inf` ustunlaridagi shakllardan kichik diagnostika tanlandi, to‘liq jadval yoki o‘zgartirilgan dataset repoga qo‘shilmadi.

@@ -1,4 +1,22 @@
 import {audible,mono} from './audio.mjs'
+// Read only the two browser-reported capture flags, not device metadata.
+// Missing, inaccessible or non-boolean settings are unknown, never false.
+export function captureReceipt(kind,stream){
+  let settings
+  try{settings=stream?.getAudioTracks()?.[0]?.getSettings?.()}catch{}
+  function flag(key){
+    try{const value=settings?.[key];return typeof value==='boolean'?value:null}catch{return null}
+  }
+  return {kind,noiseSuppression:flag('noiseSuppression'),echoCancellation:flag('echoCancellation')}
+}
+export function captureLabel(receipt,filter){
+  const names={upload:'Yuklangan audio',builtin:'Ichki namuna',recorded:'Mikrofon yozuvi',live:'Mahalliy jonli mikrofon',service:'Brauzer diktovka xizmati'}
+  const mic=receipt.kind==='recorded'||receipt.kind==='live'
+  const state=v=>v===true?'yoqilgan':v===false?'o‘chirilgan':'noma’lum'
+  return names[receipt.kind]+' · Ilova filtri: '+(filter===null?'qo‘llanilmaydi':state(filter))+
+    (mic?' · Brauzer bildirgan shovqin kamaytirish: '+state(receipt.noiseSuppression)+' · Aks-sado bekor qilish: '+state(receipt.echoCancellation)+' · Qurilma/OS ishlovi noma’lum.':
+    ' · Dastlabki audio ishlovi noma’lum.')
+}
 // Decode a file once at 16 kHz, then normalize and recognize bounded windows.
 // Choose low-energy boundaries and carry each offset into the original timeline.
 export function windows(a,rate=16000,span=60){
@@ -95,7 +113,7 @@ export function dictate(lang,signal,update,finish){
 }
 export async function liveLocal(signal,recognize,update,finish,progress){
   const ctx=new AudioContext({sampleRate:16000})
-  let stream,node,source,ended=false,seconds=0,queue=Promise.resolve(),failure,queued=0
+  let stream,node,source,capture,ended=false,seconds=0,queue=Promise.resolve(),failure,queued=0
   let done
   const end=new Promise(resolve=>{done=resolve})
   const chunks=[]
@@ -106,6 +124,7 @@ export async function liveLocal(signal,recognize,update,finish,progress){
     await ctx.audioWorklet.addModule('./capture.mjs')
     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true,echoCancellation:true}})
     signal.throwIfAborted()
+    capture=captureReceipt('live',stream)
     if(ctx.sampleRate!==16000)throw Error('16 kHz talab qilinadi. Fayl tanlang.')
     source=ctx.createMediaStreamSource(stream)
     node=new AudioWorkletNode(ctx,'sado-capture')
@@ -135,7 +154,7 @@ export async function liveLocal(signal,recognize,update,finish,progress){
     await queue
     if(failure)throw failure
     signal.throwIfAborted()
-    return {seconds,result:{chunks,text:chunks.map(c=>c.text).join(' ')}}
+    return {seconds,capture,result:{chunks,text:chunks.map(c=>c.text).join(' ')}}
   }finally{
     signal.removeEventListener('abort',stop);finish.onclick=null
     stream?.getTracks().forEach(t=>t.stop());source?.disconnect();node?.disconnect()
